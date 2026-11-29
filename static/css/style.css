@@ -35,6 +35,7 @@
 
 /* 9b. Seccion Exclusiva: Brazo Robotico 3D */
 @import "modules/brazo_robotico.css";
+@import "modules/arm_ai_lab.css";
 
 /* 10. Reglas adaptativas unificadas (Responsividad) */
 @import "modules/responsive.css";

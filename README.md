@@ -68,10 +68,14 @@ El proyecto integra en una sola plataforma interactiva siete secciones tematicas
 - Texto integro del ensayo *"Etica y aspectos sociales de la inteligencia artificial"* (**Barranco Cervantes Jesus Manuel**, Universidad Tecnologica de Puebla, Grupo 7°C, Septiembre 2026).
 - Indice lateral interactivo con seguimiento de lectura (*scroll-spy*) a lo largo de los 14 capitulos tematicos, analisis de la tesis de las tres condiciones inseparables (finalidad legitima, evidencia verificable y mecanismos de reparacion), tabla comparativa del dilema de asignacion de becas (Grupos A y B) y referencias bibliograficas en formato APA.
 
-### 2.7 Brazo Robotico 3D en Celda Automotriz (`templates/sections/brazo_robotico.html`)
-- Simulacion industrial interactiva en **Three.js (WebGL 3D)** sincronizada en tiempo real con el **Espacio de Configuraciones (C-Space 2D)** de $72 \times 72 = 5{,}184$ posturas posibles.
-- Ejecucion de tareas practicas multi-etapa (*Pick & Place*, *Soldar Puerta (3 pts)* y *Pasillo Estrecho*), arrastre en vivo de obstaculos y puntos objetivo en el escenario 3D, inyeccion de **obstaculo imprevisto** con replanificacion al vuelo, **HUD de telemetria angular** (`Hombro X° · Codo Y°`) y comparador simultaneo de 5 algoritmos (**A\***, **Costo Uniforme**, **Busqueda Voraz**, **Anchura BFS** y **Profundidad DFS**).
-- Integracion de **Bitacora SQL**, **Memoria de Rutas (CBR)** y **Consultor Mini-RAG** en lenguaje natural sobre `glossary.db`.
+### 2.7 Brazo Robotico 3D con Vision CNN, Machine Learning y Deep Learning (`templates/sections/brazo_robotico.html`)
+- Enfoque de impacto social: **Clasificacion y Confinamiento Autonomo sin Contacto de Residuos Peligrosos y Electronicos (RAEE)** (celdas de litio danadas de 18 kg, chatarra metalica contaminada de 12 kg y placas electronicas Pb/Cd de 5 kg).
+- Simulacion interactiva en **Three.js (WebGL 3D)** con **Escaner Optico CNN 3D** sobre la estacion de recoleccion, sincronizada en tiempo real con el **Espacio de Configuraciones (C-Space 2D)** de $72 \times 72 = 5{,}184$ posturas posibles.
+- **Centro de Inspeccion Neuronal en Vivo (`static/js/arm_ai_lab.js`, `arm_ai_engine.py`, `train_arm_ai.py`)**:
+  1. **CNN 2D (PyTorch)**: Clasifica capturas RGB $32\times 32$ con rotacion, ruido y oclusion, renderizando mapas reales `Conv1`/`Conv2` y mapa termico de saliencia por gradiente.
+  2. **Machine Learning Clasico (`scikit-learn`)**: Velocimetro en vivo `Random Forest` vs `Regresion Logistica` para riesgo SLA y regresor de energia con importancia de variables.
+  3. **Deep Learning (MLP 4 capas `20->96->96->48->8`)**: Grafo neuronal con activaciones reales por capa y ejecucion directa en 3D (`dl_net`) frente a las 5 busquedas clasicas (**A\***, **Costo Uniforme**, **Busqueda Voraz**, **Anchura BFS** y **Profundidad DFS**).
+- Integracion de **Bitacora SQL**, **Memoria de Rutas (CBR)**, **Consultor Mini-RAG** sobre `glossary.db` y generacion reproducible del informe [`Informe_Justificacion_IA_Brazo_Robotico.pdf`](Informe_Justificacion_IA_Brazo_Robotico.pdf) mediante `generate_ai_justification_report.py`.
 
 ### 2.8 Herramientas Globales Transversales
 - **Buscador Global Inteligente (`#globalSearchInput`)**: Al escribir desde cualquier pestaña del sitio, conmuta automaticamente al Glosario y filtra los conceptos en tiempo real.

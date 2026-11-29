@@ -25,7 +25,13 @@ document.addEventListener("DOMContentLoaded", () => {
   // Referencias a elementos del DOM
   const dom = {
     // Navegacion principal
+    topNavBar: document.getElementById("topNavBar"),
     navLinks: document.querySelectorAll(".nav-link-btn"),
+    navMobileToggleBtn: document.getElementById("btnNavMobileToggle"),
+    navMobileCurrentLabel: document.getElementById("navMobileCurrentLabel"),
+    navDrawerBackdrop: document.getElementById("navDrawerBackdrop"),
+    navDropdownBusqueda: document.getElementById("navDropdownBusqueda"),
+    navBusquedaCaret: document.getElementById("btnNavBusquedaCaret"),
     sections: document.querySelectorAll(".main-page-section"),
     globalSearchInput: document.getElementById("globalSearchInput"),
     themeToggleBtn: document.getElementById("btnThemeToggle"),
@@ -72,6 +78,23 @@ document.addEventListener("DOMContentLoaded", () => {
         localStorage.setItem("ai_glossary_theme", next);
       });
     }
+
+    // Sincronizar dinamicamente --nav-height con la altura real de la barra fija
+    const topNavEl = document.getElementById("topNavBar");
+    if (topNavEl) {
+      const syncNavHeightVar = () => {
+        const h = Math.ceil(topNavEl.getBoundingClientRect().height);
+        if (h > 30) {
+          document.documentElement.style.setProperty("--nav-height", `${h}px`);
+        }
+      };
+      syncNavHeightVar();
+      if (typeof ResizeObserver !== "undefined") {
+        new ResizeObserver(syncNavHeightVar).observe(topNavEl);
+      } else {
+        window.addEventListener("resize", syncNavHeightVar);
+      }
+    }
   }
 
   /* ==========================================================================
@@ -86,18 +109,34 @@ document.addEventListener("DOMContentLoaded", () => {
     { id: "chatbotMLAnchor", hash: "#chatbot-ml" }
   ];
 
-  function centerNavButtonHorizontally(link) {
-    if (!link) return;
-    const navMenu = link.closest(".nav-menu");
-    if (!navMenu) return;
-    const targetLeft = link.offsetLeft - (navMenu.clientWidth / 2) + (link.offsetWidth / 2);
-    navMenu.scrollTo({
-      left: Math.max(0, targetLeft),
-      behavior: "smooth"
-    });
+  function setNavDropdownOpen(isOpen) {
+    if (!dom.navDropdownBusqueda) return;
+    dom.navDropdownBusqueda.classList.toggle("open", isOpen);
+    if (dom.navBusquedaCaret) {
+      dom.navBusquedaCaret.setAttribute("aria-expanded", String(isOpen));
+    }
+  }
+
+  function setNavDrawerOpen(isOpen) {
+    if (!dom.topNavBar) return;
+    dom.topNavBar.classList.toggle("drawer-open", isOpen);
+    if (dom.navMobileToggleBtn) {
+      dom.navMobileToggleBtn.setAttribute("aria-expanded", String(isOpen));
+      dom.navMobileToggleBtn.setAttribute(
+        "aria-label",
+        isOpen ? "Cerrar menu de secciones" : "Abrir menu de secciones"
+      );
+    }
+    if (dom.navDrawerBackdrop) {
+      dom.navDrawerBackdrop.classList.toggle("open", isOpen);
+      dom.navDrawerBackdrop.setAttribute("aria-hidden", String(!isOpen));
+    }
   }
 
   function updateNavHighlight(targetSectionId, scrollTargetId = null) {
+    let activeLabel = "";
+    let hasActiveSearchSublink = false;
+
     dom.navLinks.forEach(link => {
       const isTarget = link.getAttribute("data-target") === targetSectionId;
       const linkScroll = link.getAttribute("data-scroll");
@@ -106,9 +145,20 @@ document.addEventListener("DOMContentLoaded", () => {
         : (isTarget && !linkScroll);
       link.classList.toggle("active", isActive);
       if (isActive) {
-        centerNavButtonHorizontally(link);
+        activeLabel = link.getAttribute("data-label") || link.textContent.trim();
+        if (targetSectionId === "sectionBusqueda" && linkScroll) {
+          hasActiveSearchSublink = true;
+        }
       }
     });
+
+    if (dom.navDropdownBusqueda) {
+      dom.navDropdownBusqueda.classList.toggle("has-active-child", hasActiveSearchSublink);
+    }
+
+    if (dom.navMobileCurrentLabel && activeLabel) {
+      dom.navMobileCurrentLabel.textContent = activeLabel;
+    }
   }
 
   function getExactElementScrollTop(anchorEl) {
@@ -212,9 +262,52 @@ document.addEventListener("DOMContentLoaded", () => {
       btn.addEventListener("click", () => {
         const target = btn.getAttribute("data-target");
         const scrollId = btn.getAttribute("data-scroll");
+        setNavDropdownOpen(false);
+        setNavDrawerOpen(false);
         switchSection(target, scrollId || null);
       });
     });
+
+    if (dom.navBusquedaCaret) {
+      dom.navBusquedaCaret.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const willOpen = !dom.navDropdownBusqueda.classList.contains("open");
+        setNavDropdownOpen(willOpen);
+      });
+    }
+
+    if (dom.navMobileToggleBtn) {
+      dom.navMobileToggleBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const willOpen = !dom.topNavBar.classList.contains("drawer-open");
+        setNavDrawerOpen(willOpen);
+      });
+    }
+
+    if (dom.navDrawerBackdrop) {
+      dom.navDrawerBackdrop.addEventListener("click", () => {
+        setNavDrawerOpen(false);
+      });
+    }
+
+    document.addEventListener("click", (e) => {
+      if (dom.navDropdownBusqueda && !dom.navDropdownBusqueda.contains(e.target)) {
+        setNavDropdownOpen(false);
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        setNavDropdownOpen(false);
+        setNavDrawerOpen(false);
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (window.innerWidth >= 1080) {
+        setNavDrawerOpen(false);
+      }
+    }, { passive: true });
 
     // Sincronizacion automatica del boton activo en la barra al hacer scroll dentro de Busqueda
     // (Algoritmos de Busqueda -> Simulador Grafico -> Chatbot ML)

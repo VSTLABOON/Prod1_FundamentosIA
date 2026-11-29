@@ -309,11 +309,16 @@ def _build_summary_doc(record: Dict[str, Any]) -> str:
     imprevisto = "con obstaculo imprevisto emergencia" if record["had_unexpected"] else "sin imprevistos normal"
     memoria = "recuperado memoria cache sql" if record["from_cache"] else "calculado desde cero"
     entrega = (
-        f"carga entregada pieza transportada {record['cargo_name']} {record['weight_kg']} kg"
+        f"carga entregada residuo raee confinado pieza transportada {record['cargo_name']} {record['weight_kg']} kg"
         if record["delivered"]
-        else f"carga no entregada transporte abortado {record['cargo_name']} {record['weight_kg']} kg"
+        else f"carga no entregada residuo transporte abortado {record['cargo_name']} {record['weight_kg']} kg"
     )
-    algo_alias = "astar a*" if record["algorithm_id"] == "astar" else record["algorithm_id"]
+    if record["algorithm_id"] == "astar":
+        algo_alias = "astar a*"
+    elif record["algorithm_id"] == "dl_net":
+        algo_alias = "dl_net red profunda deep learning mlp neuronal"
+    else:
+        algo_alias = record["algorithm_id"]
     reason_part = f"Motivo: {record['reason']}." if record["reason"] else ""
     return (
         f"Tarea {record['task_name']} ({record['task_id']}). "
@@ -480,18 +485,18 @@ def log_arm_run(
 
 def _compute_paired_astar_savings(cursor: Any) -> Optional[float]:
     """
-    Calcula el ahorro porcentual de energia de A* frente a otras estrategias
-    comparando corridas exitosas dentro de la misma tarea (task_id).
+    Calcula el ahorro porcentual de energia de A* frente a estrategias suboptimas
+    comparando corridas exitosas bajo condiciones equivalentes de tarea y carga.
     """
     cursor.execute(
         """
-        SELECT task_id,
+        SELECT task_id, cargo_id, had_unexpected,
                AVG(CASE WHEN algorithm_id = 'astar' THEN energy END) AS astar_e,
-               AVG(CASE WHEN algorithm_id != 'astar' THEN energy END) AS other_e
+               AVG(CASE WHEN algorithm_id NOT IN ('astar', 'ucs') THEN energy END) AS other_e
         FROM arm_runs
         WHERE found = 1
-        GROUP BY task_id
-        HAVING astar_e IS NOT NULL AND other_e IS NOT NULL AND other_e > 0
+        GROUP BY task_id, cargo_id, had_unexpected
+        HAVING astar_e IS NOT NULL AND other_e IS NOT NULL AND other_e > astar_e
         """
     )
     paired_rows = cursor.fetchall()
@@ -831,7 +836,21 @@ def query_arm_rag(question: str) -> Dict[str, Any]:
                 parts.append(
                     f"Se registraron {len(unexpected_runs)} intentos con imprevisto y quedaron bloqueados ({unexpected_runs[0]['reason']})."
                 )
-    elif any(w in q_norm for w in ("carga", "transpor", "pieza", "entreg", "peso", "kg", "kilo", "bateria", "bastidor", "lidar", "lote")):
+    elif any(w in q_norm for w in ("profunda", "deep", "mlp", "neuronal", "dl_net")):
+        dl_rows = [r for r in scoped_rows if r["algorithm_id"] == "dl_net"]
+        if not dl_rows:
+            parts.append(
+                f"Aun no hay corridas registradas con Red Profunda (DL){scoped_name}. Selecciona la pildora 'Red Profunda (DL)' en la celda 3D y vuelve a consultar."
+            )
+        else:
+            ok_dl = [r for r in dl_rows if r["found"] == 1]
+            avg_exp = round(sum(r["nodes_expanded"] for r in ok_dl) / max(1, len(ok_dl)), 1) if ok_dl else 0
+            avg_en = round(sum(r["energy"] for r in ok_dl) / max(1, len(ok_dl)), 1) if ok_dl else 0
+            parts.append(
+                f"La Red Profunda (DL - MLP 4 capas) registra {len(dl_rows)} corridas{scoped_name} ({len(ok_dl)} exitosas), "
+                f"promediando {avg_exp} posturas evaluadas y {avg_en} de energia base."
+            )
+    elif any(w in q_norm for w in ("carga", "transpor", "pieza", "entreg", "peso", "kg", "kilo", "bateria", "bastidor", "lidar", "lote", "residuo", "raee", "confin", "litio", "chatarra", "placa")):
         delivered_rows = [r for r in scoped_rows if r.get("delivered", r["found"]) == 1]
         aborted_rows = [r for r in scoped_rows if r.get("delivered", r["found"]) == 0]
         total_kg = round(sum(float(r.get("weight_kg", 0.0)) for r in delivered_rows), 1)

@@ -1,0 +1,901 @@
+/* ==========================================================================
+   arm_ai_lab.css
+   Estilos Editoriales y Cientificos para el Laboratorio Visual de IA
+   (CNN 2D, Machine Learning Clasico y Deep Learning MLP) en el Brazo 3D.
+   ========================================================================== */
+
+/* Banner de justificacion e impacto social en cabecera */
+.ai-social-banner {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.ai-social-item {
+  background: var(--bg-card);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--teal);
+  border-radius: var(--radius-md);
+  padding: 11px 14px;
+  box-shadow: var(--shadow);
+}
+
+.ai-social-item:nth-child(2) {
+  border-left-color: var(--gold);
+}
+
+.ai-social-item:nth-child(3) {
+  border-left-color: #6366f1;
+}
+
+.ai-social-kicker {
+  display: block;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.69rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--teal);
+  margin-bottom: 3px;
+}
+
+.ai-social-item:nth-child(2) .ai-social-kicker {
+  color: var(--gold);
+}
+
+.ai-social-item:nth-child(3) .ai-social-kicker {
+  color: #6366f1;
+}
+
+:root[data-theme="dark"] .ai-social-item:nth-child(3) .ai-social-kicker {
+  color: #a5b4fc;
+}
+
+.ai-social-item strong {
+  display: block;
+  font-size: 0.86rem;
+  color: var(--ink);
+  margin-bottom: 3px;
+}
+
+.ai-social-item p {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+  line-height: 1.42;
+}
+
+/* Barra de 6 estrategias (5 busquedas + 1 Red Profunda DL) */
+.arm-card,
+.ai-lab-card {
+  scroll-margin-top: calc(var(--nav-height, 60px) + 14px);
+}
+
+.arm-algo-bar.arm-algo-bar-6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.arm-algo-bar.arm-algo-bar-6 .arm-algo-pill:last-child {
+  grid-column: auto;
+}
+
+.arm-algo-dot.dot-dl {
+  background: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.22);
+}
+
+.arm-algo-pill-dl.active {
+  background: rgba(99, 102, 241, 0.12);
+  border-color: #6366f1;
+}
+
+.arm-algo-pill-dl.active .arm-algo-name {
+  color: #4f46e5;
+}
+
+:root[data-theme="dark"] .arm-algo-pill-dl.active .arm-algo-name {
+  color: #a5b4fc;
+}
+
+/* Botones de escaneo CNN y metricas en topbar */
+.arm-btn-scan-ai {
+  font-family: "IBM Plex Sans", sans-serif;
+  font-size: 0.77rem;
+  font-weight: 700;
+  padding: 6px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--teal);
+  background: linear-gradient(135deg, var(--teal), #1f5b50);
+  color: #ffffff;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+  box-shadow: 0 2px 8px rgba(47, 111, 99, 0.25);
+}
+
+.arm-btn-scan-ai:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(47, 111, 99, 0.34);
+}
+
+.arm-btn-scan-ai.is-scanning {
+  opacity: 0.82;
+  pointer-events: none;
+}
+
+/* HUD de escaneo CNN apilado sin colisionar con hover HUD */
+.arm-cnn-scan-hud {
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(15, 23, 42, 0.90);
+  border: 1px solid rgba(56, 189, 248, 0.68);
+  color: #e0f2fe;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  font-weight: 500;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+/* Contenedor principal del Laboratorio Visual IA */
+.ai-lab-card {
+  max-width: 1120px;
+  width: 100%;
+  margin: 0 auto 38px auto;
+  background: var(--bg-card);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  padding: 22px 24px;
+  box-shadow: var(--shadow);
+}
+
+.ai-lab-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  padding-bottom: 16px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.ai-lab-pill {
+  margin-bottom: 6px;
+}
+
+.ai-lab-title {
+  font-size: clamp(1.2rem, 2.1vw, 1.55rem);
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.ai-lab-subtitle {
+  margin: 0;
+  max-width: 680px;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+  line-height: 1.48;
+}
+
+.ai-lab-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.ai-lab-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.ai-module-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--bg-raised);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  padding: 14px;
+}
+
+.ai-module-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-paradigm-tag {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.ai-paradigm-tag.tag-cnn {
+  background: rgba(2, 132, 199, 0.13);
+  color: #0369a1;
+  border: 1px solid rgba(2, 132, 199, 0.32);
+}
+
+.ai-paradigm-tag.tag-ml {
+  background: var(--gold-subtle);
+  color: var(--gold);
+  border: 1px solid var(--gold-soft);
+}
+
+.ai-paradigm-tag.tag-dl {
+  background: rgba(99, 102, 241, 0.13);
+  color: #4f46e5;
+  border: 1px solid rgba(99, 102, 241, 0.35);
+}
+
+:root[data-theme="dark"] .ai-paradigm-tag.tag-cnn {
+  color: #7dd3fc;
+}
+
+:root[data-theme="dark"] .ai-paradigm-tag.tag-dl {
+  color: #a5b4fc;
+}
+
+.ai-latency-badge {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.69rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-module-heading {
+  font-size: 0.96rem;
+  color: var(--ink);
+  line-height: 1.28;
+}
+
+/* Panel 1: CNN 2D */
+.ai-cnn-sample-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.ai-sample-btn {
+  font-family: "IBM Plex Sans", sans-serif;
+  font-size: 0.71rem;
+  font-weight: 600;
+  padding: 5px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--rule);
+  background: var(--bg-card);
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ai-sample-btn:hover {
+  border-color: var(--teal);
+  color: var(--ink);
+}
+
+.ai-sample-btn.active {
+  background: var(--ink);
+  color: var(--bg-card);
+  border-color: var(--ink);
+}
+
+.ai-cnn-canvases {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ai-canvas-box {
+  background: var(--bg-card);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.ai-canvas-caption {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.66rem;
+  color: var(--ink-muted);
+}
+
+.ai-canvas-caption strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+#aiCnnInputCanvas,
+#aiCnnMapsCanvas {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 4px;
+  background: #0f172a;
+}
+
+#aiCnnInputCanvas {
+  image-rendering: pixelated;
+}
+
+.ai-cnn-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--bg-card);
+  border: 1px solid var(--rule-light);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+}
+
+.ai-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+}
+
+.ai-slider-row strong {
+  color: var(--ink);
+  font-family: "IBM Plex Mono", monospace;
+}
+
+.ai-slider-row input[type="range"] {
+  width: 100%;
+  accent-color: var(--teal);
+  cursor: pointer;
+  margin: 0;
+}
+
+.ai-toggles-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.ai-check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.ai-probs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ai-prob-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ai-prob-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+}
+
+.ai-prob-head strong {
+  font-family: "IBM Plex Mono", monospace;
+  color: var(--ink);
+}
+
+.ai-prob-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--rule-light);
+  overflow: hidden;
+}
+
+.ai-prob-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.22s ease;
+}
+
+.ai-verdict-Callout,
+.ai-dl-vs-box {
+  margin-top: auto;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  border: 1px solid var(--rule);
+  font-size: 0.73rem;
+  color: var(--ink-soft);
+  line-height: 1.42;
+}
+
+.ai-verdict-Callout strong,
+.ai-dl-vs-box strong {
+  color: var(--ink);
+}
+
+/* Panel 2: Machine Learning Clasico */
+.ai-ml-gauge-wrap {
+  background: var(--bg-card);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+#aiMlGaugeCanvas {
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+}
+
+.ai-ml-risk-pill {
+  font-size: 0.73rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--teal-subtle);
+  color: var(--teal);
+  border: 1px solid var(--teal);
+  text-align: center;
+}
+
+.ai-ml-risk-pill.is-medium {
+  background: var(--gold-subtle);
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.ai-ml-risk-pill.is-high {
+  background: var(--crimson-subtle);
+  color: var(--crimson);
+  border-color: var(--crimson);
+}
+
+.ai-ml-energy-card {
+  background: var(--bg-card);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ai-energy-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+}
+
+.ai-energy-row strong {
+  font-family: "IBM Plex Mono", monospace;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.ai-energy-bar-track {
+  width: 100%;
+  height: 7px;
+  background: var(--bg-raised);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.ai-energy-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.ai-energy-bar-fill.pred {
+  background: var(--gold);
+}
+
+.ai-energy-bar-fill.actual {
+  background: var(--teal);
+}
+
+.ai-subheading-mini {
+  font-size: 0.71rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.ai-feature-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ai-feat-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ai-feat-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: var(--ink-soft);
+}
+
+.ai-feat-head code {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.68rem;
+  color: var(--ink);
+}
+
+.ai-feat-track {
+  width: 100%;
+  height: 5px;
+  background: var(--bg-card);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.ai-feat-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--teal), var(--gold));
+  border-radius: 999px;
+}
+
+/* Panel 3: Deep Learning MLP */
+.ai-dl-canvas-wrap {
+  background: #0f172a;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  padding: 6px;
+  display: flex;
+  justify-content: center;
+}
+
+#aiDlNetCanvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.ai-dl-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.ai-dl-act-chip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 7px;
+  border-radius: 4px;
+  background: var(--bg-card);
+  border: 1px solid var(--rule-light);
+  font-size: 0.69rem;
+  color: var(--ink-soft);
+}
+
+.ai-dl-act-chip strong {
+  font-family: "IBM Plex Mono", monospace;
+  color: var(--ink);
+}
+
+.ai-dl-act-chip.is-winner {
+  background: rgba(99, 102, 241, 0.14);
+  border-color: #6366f1;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.ai-btn-full {
+  width: 100%;
+  text-align: center;
+  justify-content: center;
+  padding: 8px 12px;
+  font-weight: 700;
+}
+
+/* Botones rapidos de prueba optica y sincronizacion 3D */
+.ai-quick-presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.ai-preset-mini-btn {
+  font-family: "IBM Plex Sans", sans-serif;
+  font-size: 0.69rem;
+  font-weight: 600;
+  padding: 5px 7px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--rule);
+  background: var(--bg-card);
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ai-preset-mini-btn:hover {
+  border-color: var(--gold);
+  color: var(--ink);
+}
+
+.ai-preset-mini-btn.is-stress {
+  border-color: var(--gold-soft);
+  background: var(--gold-subtle);
+  color: var(--gold);
+}
+
+.ai-sync-cargo-btn {
+  width: 100%;
+  font-family: "IBM Plex Sans", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--teal-soft);
+  background: var(--teal-subtle);
+  color: var(--teal);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.ai-sync-cargo-btn:hover {
+  background: var(--teal);
+  color: #ffffff;
+}
+
+.ai-energy-bar-fill.actual.is-failed {
+  background: var(--crimson);
+}
+
+/* Modal de Curvas de Entrenamiento y Matrices de Confusion */
+.ai-metrics-modal,
+.modal-window.ai-metrics-modal {
+  max-width: 980px;
+  width: 100%;
+  height: auto;
+  max-height: min(88dvh, 780px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.ai-metrics-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 14px 18px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ai-metrics-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ai-metric-kpi-card {
+  background: var(--bg-raised);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+}
+
+.ai-metric-kpi-card span {
+  display: block;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+.ai-metric-kpi-card strong {
+  display: block;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 1.15rem;
+  color: var(--teal);
+  margin: 2px 0;
+}
+
+.ai-metric-kpi-card small {
+  font-size: 0.71rem;
+  color: var(--ink-soft);
+}
+
+.ai-metrics-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ai-chart-card {
+  background: var(--bg-raised);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+
+.ai-chart-card h4 {
+  font-size: 0.9rem;
+  color: var(--ink);
+  margin-bottom: 3px;
+}
+
+.ai-chart-card p {
+  margin: 0 0 8px 0;
+  font-size: 0.73rem;
+  color: var(--ink-soft);
+}
+
+.ai-chart-card canvas {
+  width: 100%;
+  height: auto;
+  background: var(--bg-card);
+  border: 1px solid var(--rule-light);
+  border-radius: var(--radius-sm);
+  display: block;
+}
+
+.ai-metrics-interpretation {
+  background: var(--bg-raised);
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--gold);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  font-size: 0.81rem;
+  color: var(--ink-soft);
+  line-height: 1.55;
+}
+
+.ai-metrics-interpretation strong {
+  color: var(--ink);
+}
+
+/* Responsividad adaptativa */
+@media (max-width: 1079px) {
+  .ai-lab-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ai-lab-grid > .ai-module-panel:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .ai-lab-grid > .ai-module-panel:first-child .ai-cnn-canvases {
+    max-width: 440px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .arm-algo-bar.arm-algo-bar-6 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ai-metrics-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ai-metrics-charts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 860px) {
+  .ai-social-banner {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .ai-lab-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ai-lab-grid > .ai-module-panel:first-child {
+    grid-column: auto;
+  }
+
+  #aiDlNetCanvas {
+    max-width: 380px;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .ai-lab-card {
+    padding: 15px 14px;
+  }
+
+  .ai-lab-header-actions {
+    width: 100%;
+  }
+
+  .ai-lab-header-actions > button {
+    flex: 1 1 auto;
+    text-align: center;
+    justify-content: center;
+  }
+
+  .ai-toggles-row {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+
+  .ai-feat-head {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+
+  .ai-sample-btn {
+    font-size: 0.69rem;
+    padding: 6px 5px;
+    line-height: 1.25;
+  }
+
+  .arm-algo-bar.arm-algo-bar-6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ai-quick-presets {
+    grid-template-columns: 1fr;
+  }
+
+  .ai-metrics-kpi-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 420px) {
+  .arm-algo-bar.arm-algo-bar-6 {
+    grid-template-columns: 1fr;
+  }
+
+  .ai-cnn-sample-tabs {
+    grid-template-columns: 1fr;
+  }
+
+  .ai-dl-actions-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-height: 660px) {
+  .ai-metrics-modal,
+  .modal-window.ai-metrics-modal {
+    max-height: calc(100dvh - 16px);
+  }
+}

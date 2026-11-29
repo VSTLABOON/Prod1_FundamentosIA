@@ -14,6 +14,7 @@ import seed_db
 import chatbot as ml_chatbot
 import robot_arm_search
 import arm_storage
+import arm_ai_engine
 
 app = Flask(__name__, static_folder="static", template_folder="templates")
 
@@ -291,6 +292,7 @@ def api_arm_compare():
     start_deg = payload.get("start_deg", [165, 340])
     target = payload.get("target", [335.0, 130.0])
     obstacles = payload.get("obstacles")
+    include_dl = bool(payload.get("include_dl", False))
 
     try:
         parsed_start = robot_arm_search.validate_start_deg(start_deg)
@@ -303,6 +305,7 @@ def api_arm_compare():
                 robot_arm_search._finite_float(target[1], "target[1]"),
             ),
             raw_obstacles=obstacles,
+            include_dl=include_dl,
         )
     except (ValueError, TypeError, IndexError, KeyError) as err:
         return jsonify({"status": "error", "message": str(err)}), 400
@@ -446,6 +449,7 @@ def api_arm_compare_sequence():
     waypoints = payload.get("waypoints")
     obstacles = payload.get("obstacles")
     cargo_id = payload.get("cargo_id", "battery_module")
+    include_dl = bool(payload.get("include_dl", False))
 
     try:
         parsed_start = robot_arm_search.validate_start_deg(start_deg)
@@ -457,6 +461,7 @@ def api_arm_compare_sequence():
             waypoints=waypoints,
             raw_obstacles=raw_obs,
             cargo_id=cargo_id,
+            include_dl=include_dl,
         )
     except (ValueError, TypeError, IndexError, KeyError) as err:
         return jsonify({"status": "error", "message": str(err)}), 400
@@ -465,6 +470,123 @@ def api_arm_compare_sequence():
         "status": "success",
         "data": cmp_data
     })
+
+
+@app.route("/api/arm/ai/metrics", methods=["GET"])
+def api_arm_ai_metrics():
+    """Devuelve las metricas reales de entrenamiento y validacion de CNN, ML y DL."""
+    return jsonify({
+        "status": "success",
+        "data": arm_ai_engine.get_training_metrics()
+    })
+
+
+@app.route("/api/arm/ai/vision", methods=["POST"])
+def api_arm_ai_vision():
+    """Ejecuta en tiempo real la CNN 2D sobre una captura cenital del residuo RAEE."""
+    payload = request.get_json(silent=True) or {}
+    try:
+        class_index = int(payload.get("class_index", 0))
+        angle_deg = robot_arm_search._finite_float(payload.get("angle_deg", 25.0), "angle_deg")
+        noise_level = robot_arm_search._finite_float(payload.get("noise_level", 0.08), "noise_level")
+        color_jitter = robot_arm_search._finite_float(payload.get("color_jitter", 0.04), "color_jitter")
+        occlusion = bool(payload.get("occlusion", False))
+        seed = payload.get("seed")
+        parsed_seed = int(seed) if seed is not None else None
+        res = arm_ai_engine.infer_cnn_vision(
+            class_index=class_index,
+            angle_deg=angle_deg,
+            noise_level=noise_level,
+            occlusion=occlusion,
+            color_jitter=color_jitter,
+            seed=parsed_seed,
+        )
+    except (ValueError, TypeError, FileNotFoundError) as err:
+        return jsonify({"status": "error", "message": str(err)}), 400
+
+    return jsonify({"status": "success", "data": res})
+
+
+@app.route("/api/arm/ai/audit", methods=["POST"])
+def api_arm_ai_audit():
+    """
+    Evalua en vivo el modelo de Machine Learning Clasico (riesgo SLA + energia)
+    y la Red Neuronal Profunda (MLP 4 capas) sobre la escena activa del brazo 3D.
+    """
+    payload = request.get_json(silent=True) or {}
+    start_deg = payload.get("start_deg", [170, 15])
+    waypoints = payload.get("waypoints")
+    obstacles = payload.get("obstacles")
+    cargo_id = payload.get("cargo_id", "battery_module")
+    had_unexpected = bool(payload.get("had_unexpected", False))
+
+    try:
+        parsed_start = robot_arm_search.validate_start_deg(start_deg)
+        valid_wps = robot_arm_search.validate_waypoints(waypoints)
+        raw_obs = obstacles if obstacles is not None else [
+            vars(o) for o in robot_arm_search.TASK_PRESETS["pick_and_place"]["obstacles"]
+        ]
+        parsed_obs = robot_arm_search.parse_obstacles(raw_obs)
+        precomp = robot_arm_search.compute_base_cspace(parsed_obs)
+        eff_cargo = str(cargo_id or "battery_module")
+
+        ml_res = arm_ai_engine.infer_ml_audit(
+            start_deg=parsed_start,
+            waypoints=valid_wps,
+            raw_obstacles=raw_obs,
+            cargo_id=eff_cargo,
+            had_unexpected=had_unexpected,
+            precomputed=precomp,
+        )
+        dl_res = arm_ai_engine.inspect_dl_network_live(
+            start_deg=parsed_start,
+            raw_obstacles=raw_obs,
+            waypoints=valid_wps,
+            cargo_id=eff_cargo,
+            precomputed=precomp,
+        )
+    except (ValueError, TypeError, IndexError, KeyError, FileNotFoundError) as err:
+        return jsonify({"status": "error", "message": str(err)}), 400
+
+    return jsonify({
+        "status": "success",
+        "data": {
+            "ml_audit": ml_res,
+            "dl_controller": dl_res,
+        }
+    })
+
+
+@app.route("/api/arm/ai/pipeline", methods=["POST"])
+def api_arm_ai_pipeline():
+    """Ejecuta el pipeline completo CNN -> ML -> DL en una sola llamada REST."""
+    payload = request.get_json(silent=True) or {}
+    try:
+        class_index = int(payload.get("class_index", 0))
+        angle_deg = robot_arm_search._finite_float(payload.get("angle_deg", 30.0), "angle_deg")
+        noise_level = robot_arm_search._finite_float(payload.get("noise_level", 0.08), "noise_level")
+        occlusion = bool(payload.get("occlusion", False))
+        parsed_start = robot_arm_search.validate_start_deg(payload.get("start_deg", [170, 15]))
+        valid_wps = robot_arm_search.validate_waypoints(payload.get("waypoints"))
+        raw_obs = payload.get("obstacles")
+        if raw_obs is None:
+            raw_obs = [vars(o) for o in robot_arm_search.TASK_PRESETS["pick_and_place"]["obstacles"]]
+        had_unexpected = bool(payload.get("had_unexpected", False))
+
+        pipeline_res = arm_ai_engine.run_full_ai_pipeline(
+            class_index=class_index,
+            angle_deg=angle_deg,
+            noise_level=noise_level,
+            occlusion=occlusion,
+            start_deg=parsed_start,
+            waypoints=valid_wps,
+            raw_obstacles=raw_obs,
+            had_unexpected=had_unexpected,
+        )
+    except (ValueError, TypeError, IndexError, KeyError, FileNotFoundError) as err:
+        return jsonify({"status": "error", "message": str(err)}), 400
+
+    return jsonify({"status": "success", "data": pipeline_res})
 
 
 @app.route("/health", methods=["GET"])

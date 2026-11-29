@@ -141,32 +141,24 @@ body.arm-modal-lock .top-nav-bar {
 
 .modal-tabs {
   display: flex;
+  flex-wrap: wrap;
   flex-shrink: 0;
   border-bottom: 1px solid var(--rule);
-  gap: 18px;
+  gap: 4px 16px;
   margin-bottom: 18px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-}
-
-.modal-tabs::-webkit-scrollbar {
-  display: none;
 }
 
 .modal-tab-item {
   background: transparent;
   border: none;
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 500;
   color: var(--ink-soft);
-  padding: 8px 2px 11px;
+  padding: 8px 2px 10px;
   cursor: pointer;
   position: relative;
-  white-space: nowrap;
-  flex-shrink: 0;
+  text-align: left;
   transition: color 0.2s ease;
 }
 

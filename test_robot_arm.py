@@ -367,5 +367,130 @@ class TestFlaskArmEndpoints(unittest.TestCase):
         self.assertEqual(clr.get_json()["data"]["deleted_cargo"], 4)
 
 
+class TestArmArtificialIntelligence(unittest.TestCase):
+    def setUp(self):
+        self.orig_db_path = db.DB_PATH
+        self.tmp_dir = tempfile.TemporaryDirectory()
+        db.DB_PATH = os.path.join(self.tmp_dir.name, "test_ai_glossary.db")
+        db.init_db()
+        arm_storage.init_arm_tables()
+        self.client = app.test_client()
+
+    def tearDown(self):
+        db.DB_PATH = self.orig_db_path
+        self.tmp_dir.cleanup()
+
+    def test_cnn_vision_classifies_all_three_raee_classes(self):
+        import arm_ai_engine as aie
+
+        expected = ("battery_module", "door_panel", "ecu_sensor")
+        for cls_idx, exp_cargo in enumerate(expected):
+            res = aie.infer_cnn_vision(
+                class_index=cls_idx,
+                angle_deg=35.0,
+                noise_level=0.08,
+                occlusion=False,
+                seed=100 + cls_idx,
+            )
+            self.assertEqual(res["predicted_cargo_id"], exp_cargo)
+            self.assertGreater(res["confidence"], 0.80)
+            self.assertEqual(len(res["rgb_grid"]), 32)
+            self.assertEqual(len(res["saliency_grid"]), 32)
+            self.assertEqual(len(res["conv1_maps"]), 4)
+            self.assertEqual(len(res["conv2_maps"]), 4)
+            prob_sum = sum(p["probability"] for p in res["probabilities"])
+            self.assertAlmostEqual(prob_sum, 1.0, places=3)
+
+    def test_ml_audit_and_dl_controller_solve_sequence(self):
+        task = robot_arm_search.TASK_PRESETS["pick_and_place"]
+        obs = [vars(o) for o in task["obstacles"]]
+        dl_seq = robot_arm_search.solve_arm_sequence(
+            "dl_net", task["start_deg"], task["waypoints"], obs, cargo_id="battery_module"
+        )
+        self.assertTrue(dl_seq["found"])
+        self.assertEqual(dl_seq["completed_stages"], len(task["waypoints"]))
+
+        cmp5 = robot_arm_search.compare_arm_sequences(task["start_deg"], task["waypoints"], obs)
+        self.assertEqual(len(cmp5["comparisons"]), 5)
+
+        cmp6 = robot_arm_search.compare_arm_sequences(
+            task["start_deg"], task["waypoints"], obs, include_dl=True
+        )
+        self.assertEqual(len(cmp6["comparisons"]), 6)
+
+    def test_flask_ai_endpoints_and_metrics_modal(self):
+        html = self.client.get("/").get_data(as_text=True)
+        sec_start = html.index('id="sectionBrazo"')
+        sec_end = html.index("</section>", sec_start)
+        self.assertGreater(html.index('id="armAiMetricsModal"'), sec_end)
+
+        m_resp = self.client.get("/api/arm/ai/metrics")
+        self.assertEqual(m_resp.status_code, 200)
+        m_data = m_resp.get_json()["data"]
+        self.assertTrue(m_data["trained"])
+        self.assertGreater(m_data["cnn"]["test_accuracy"], 0.90)
+
+        v_resp = self.client.post(
+            "/api/arm/ai/vision",
+            json={"class_index": 2, "angle_deg": 45, "noise_level": 0.06, "occlusion": False},
+        )
+        self.assertEqual(v_resp.status_code, 200)
+        self.assertEqual(v_resp.get_json()["data"]["predicted_cargo_id"], "ecu_sensor")
+
+        a_resp = self.client.post("/api/arm/ai/audit", json={"start_deg": [170, 15]})
+        self.assertEqual(a_resp.status_code, 200)
+        self.assertIn("ml_audit", a_resp.get_json()["data"])
+        self.assertIn("dl_controller", a_resp.get_json()["data"])
+
+        p_resp = self.client.post("/api/arm/ai/pipeline", json={"class_index": 1, "angle_deg": 20})
+        self.assertEqual(p_resp.status_code, 200)
+        self.assertEqual(p_resp.get_json()["data"]["recommended_cargo_id"], "door_panel")
+
+        bad_resp = self.client.post("/api/arm/ai/vision", json={"angle_deg": "no_numerico"})
+        self.assertEqual(bad_resp.status_code, 400)
+
+    def test_dl_rag_multistage_audit_and_stress_contrast(self):
+        import arm_ai_engine as aie
+
+        # 1. Verificar que los presets de estres rompen reglas de color pero la CNN acierta en las 3 clases
+        for cls_idx, seed_val in enumerate((1, 4, 3)):
+            vis = aie.infer_cnn_vision(
+                class_index=cls_idx,
+                angle_deg=135.0,
+                noise_level=0.24,
+                occlusion=True,
+                color_jitter=0.22,
+                seed=seed_val,
+            )
+            self.assertTrue(vis["is_correct"], f"CNN debio acertar en clase {cls_idx}")
+            self.assertFalse(vis["rule_baseline"]["is_correct"], f"Reglas debieron fallar en estres clase {cls_idx}")
+
+        # 2. Verificar consistencia multi-etapa de /api/arm/ai/audit frente a solve-sequence
+        seq_dl = self.client.post(
+            "/api/arm/solve-sequence",
+            json={"algorithm": "dl_net", "start_deg": [170, 15], "record_run": True},
+        ).get_json()["data"]
+        audit_dl = self.client.post(
+            "/api/arm/ai/audit",
+            json={"start_deg": [170, 15]},
+        ).get_json()["data"]["dl_controller"]
+
+        self.assertEqual(audit_dl["comparison"]["dl"]["nodes_expanded"], seq_dl["nodes_expanded"])
+        self.assertAlmostEqual(
+            audit_dl["comparison"]["dl"]["total_loaded_energy"],
+            seq_dl["total_loaded_energy"],
+            places=1,
+        )
+
+        # 3. Verificar que Mini-RAG responde consultas sobre Red Profunda (DL) y residuos RAEE
+        rag_dl = self.client.post("/api/arm/rag", json={"question": "¿Como rindio la Red Profunda DL?"})
+        self.assertEqual(rag_dl.status_code, 200)
+        self.assertIn("Red Profunda", rag_dl.get_json()["data"]["answer"])
+
+        rag_raee = self.client.post("/api/arm/rag", json={"question": "¿Cuanto residuo RAEE se confino?"})
+        self.assertEqual(rag_raee.status_code, 200)
+        self.assertIn("kg", rag_raee.get_json()["data"]["answer"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

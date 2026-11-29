@@ -163,6 +163,10 @@ document.addEventListener("DOMContentLoaded", () => {
     carriedPartMesh: null,
     floorPartMesh: null,
     deliveredPartMesh: null,
+    scannerGroup: null,
+    scannerBeam: null,
+    scannerRing: null,
+    scanUntilTime: 0,
     waypointGroups: [],
     trailLine: null,
     sparkPoints: null,
@@ -1242,6 +1246,13 @@ document.addEventListener("DOMContentLoaded", () => {
       disposeObject3D(three.deliveredPartMesh);
       three.deliveredPartMesh = null;
     }
+    if (three.scannerGroup) {
+      three.scene.remove(three.scannerGroup);
+      disposeObject3D(three.scannerGroup);
+      three.scannerGroup = null;
+      three.scannerBeam = null;
+      three.scannerRing = null;
+    }
 
     state.waypoints.forEach((wp, idx) => {
       const grp = new THREE.Group();
@@ -1311,7 +1322,7 @@ document.addEventListener("DOMContentLoaded", () => {
       three.scene.add(grp);
       three.waypointGroups.push(grp);
 
-      // Pieza 3D esperando en la estacion de origen (pick)
+      // Pieza 3D esperando en la estacion de origen (pick) + Camara Cenital CNN 3D
       if (wp.action === "pick") {
         three.floorPartMesh = new THREE.Group();
         populateCargoMeshGroup(three.floorPartMesh, state.cargoId);
@@ -1319,6 +1330,49 @@ document.addEventListener("DOMContentLoaded", () => {
         three.floorPartMesh.position.set(pos3.x, 0.23, pos3.z);
         three.floorPartMesh.visible = !state.carryingPart && !state.deliveredPart;
         three.scene.add(three.floorPartMesh);
+
+        three.scannerGroup = new THREE.Group();
+        three.scannerGroup.position.set(pos3.x, 0, pos3.z);
+        const camHousing = new THREE.Mesh(
+          new THREE.BoxGeometry(0.32, 0.16, 0.24),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.78, roughness: 0.28 })
+        );
+        camHousing.position.y = 2.38;
+        three.scannerGroup.add(camHousing);
+
+        const camLens = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.08, 0.10, 0.08, 16),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+        );
+        camLens.position.y = 2.27;
+        three.scannerGroup.add(camLens);
+
+        three.scannerBeam = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.06, 0.56, 2.15, 24, 1, true),
+          new THREE.MeshBasicMaterial({
+            color: 0x38bdf8,
+            transparent: true,
+            opacity: 0.08,
+            side: THREE.DoubleSide,
+            depthWrite: false
+          })
+        );
+        three.scannerBeam.position.y = 1.18;
+        three.scannerGroup.add(three.scannerBeam);
+
+        three.scannerRing = new THREE.Mesh(
+          new THREE.RingGeometry(0.46, 0.56, 32),
+          new THREE.MeshBasicMaterial({
+            color: 0x38bdf8,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.0
+          })
+        );
+        three.scannerRing.rotation.x = -Math.PI / 2;
+        three.scannerRing.position.y = 0.22;
+        three.scannerGroup.add(three.scannerRing);
+        three.scene.add(three.scannerGroup);
       }
 
       // Pieza 3D entregada en la estacion destino (place)
@@ -1437,6 +1491,20 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       if (three.floorPartMesh && three.floorPartMesh.visible) {
         three.floorPartMesh.position.y = 0.23 + Math.sin(now * 0.004) * 0.018;
+      }
+      if (three.scannerBeam && three.scannerRing) {
+        const scanningNow = now < three.scanUntilTime;
+        if (scanningNow) {
+          const sweep = (Math.sin(now * 0.016) + 1) * 0.5;
+          three.scannerBeam.material.opacity = 0.24 + 0.16 * sweep;
+          three.scannerRing.material.opacity = 0.88;
+          three.scannerRing.position.y = 0.14 + sweep * 0.42;
+          const sc = 0.85 + 0.25 * sweep;
+          three.scannerRing.scale.set(sc, sc, 1);
+        } else {
+          three.scannerBeam.material.opacity = 0.06;
+          three.scannerRing.material.opacity = 0.0;
+        }
       }
 
       // Baliza pulsante para obstaculo imprevisto y anillo LED de estado del pedestal
@@ -1567,6 +1635,19 @@ document.addEventListener("DOMContentLoaded", () => {
       state.historyDirty = true;
       updateSummary(json.data, fromWaypointIdx, false);
       startStagePlayback(0, startDeg);
+      window.dispatchEvent(
+        new CustomEvent("armSceneUpdated", {
+          detail: {
+            startDeg: [...startDeg],
+            waypoints: remainingWaypoints.map((w) => ({ ...w })),
+            obstacles: getActiveObstaclesList(),
+            cargoId: state.cargoId,
+            unexpectedActive: state.unexpectedActive,
+            algorithm: state.algorithm,
+            lastResult: json.data
+          }
+        })
+      );
       if (el.logModal.classList.contains("open")) {
         loadHistoryData();
       } else {
@@ -2500,6 +2581,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function openCompareModal() {
+    const aiModal = document.getElementById("armAiMetricsModal");
+    if (aiModal && aiModal.classList.contains("open")) {
+      aiModal.classList.remove("open");
+      aiModal.setAttribute("aria-hidden", "true");
+    }
     const switchingFromLog = el.logModal.classList.contains("open");
     if (!switchingFromLog) {
       state.lastFocusedEl = document.activeElement;
@@ -2516,7 +2602,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     const myCmpSeq = ++state.compareReqSeq;
-    el.compareCards.innerHTML = `<p class="sv-pane-intro">Ejecutando la tarea completa con las 5 estrategias en Python...</p>`;
+    el.compareCards.innerHTML = `<p class="sv-pane-intro">Ejecutando la mision completa con las 6 estrategias en Python...</p>`;
     el.compareSummary.textContent = "";
     el.compareSummary.hidden = true;
 
@@ -2528,7 +2614,8 @@ document.addEventListener("DOMContentLoaded", () => {
           start_deg: state.startDeg,
           waypoints: state.waypoints,
           obstacles: getActiveObstaclesList(),
-          cargo_id: state.cargoId
+          cargo_id: state.cargoId,
+          include_dl: true
         })
       });
       const json = await resp.json();
@@ -2606,6 +2693,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const astar = rows.find((r) => r.algorithm_id === "astar");
       const ucs = rows.find((r) => r.algorithm_id === "ucs");
+      const dlRow = rows.find((r) => r.algorithm_id === "dl_net");
       const failed = rows.filter((r) => !r.found).map((r) => r.algorithm_name);
       const overBudget = rows
         .filter((r) => classifyRunOutcome(r).kind === "over_budget")
@@ -2613,11 +2701,14 @@ document.addEventListener("DOMContentLoaded", () => {
       const budgetLimit = (astar && astar.budget_limit) || 900;
 
       if (astar && ucs && astar.found) {
+        const dlText = (dlRow && dlRow.found)
+          ? ` Red Profunda (DL) completo con ${dlRow.nodes_expanded} posturas y energia ${dlRow.energy}.`
+          : "";
         const failText = failed.length ? ` No logro terminar: ${failed.join(", ")}.` : "";
         const budgetText = overBudget.length ? ` Fuera de expectativas (>${budgetLimit} posturas): ${overBudget.join(", ")}.` : "";
         el.compareSummary.textContent =
-          `Resumen de produccion: A* completo la tarea en ${astar.cycle_seconds} s con energia minima (${astar.energy}) ` +
-          `probando ${astar.nodes_expanded} posturas, frente a ${ucs.nodes_expanded} de Costo Uniforme.${budgetText}${failText}`;
+          `Resumen: A* completo en ${astar.cycle_seconds} s con energia minima (${astar.energy}) ` +
+          `probando ${astar.nodes_expanded} posturas frente a ${ucs.nodes_expanded} de Costo Uniforme.${dlText}${budgetText}${failText}`;
       } else {
         el.compareSummary.textContent = "Con los obstaculos actuales no es posible completar la secuencia.";
       }
@@ -2671,6 +2762,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function openLogModal() {
+    const aiModal = document.getElementById("armAiMetricsModal");
+    if (aiModal && aiModal.classList.contains("open")) {
+      aiModal.classList.remove("open");
+      aiModal.setAttribute("aria-hidden", "true");
+    }
     const switchingFromCompare = el.compareModal.classList.contains("open");
     if (!switchingFromCompare) {
       state.lastFocusedEl = document.activeElement;
@@ -2936,6 +3032,54 @@ document.addEventListener("DOMContentLoaded", () => {
       el.runsList.innerHTML = `<p class="sv-pane-intro">No se pudo limpiar el almacenamiento SQL.</p>`;
     }
   }
+
+  window.ArmTwinBridge = {
+    getSceneSnapshot() {
+      const activeOffset = state.fromWaypointOffset > 0 && state.fromWaypointOffset < state.waypoints.length
+        ? state.fromWaypointOffset
+        : 0;
+      const effStart = activeOffset > 0 ? [...state.liveDeg] : [...state.startDeg];
+      return {
+        startDeg: effStart,
+        waypoints: state.waypoints.slice(activeOffset).map((w) => ({ ...w })),
+        obstacles: getActiveObstaclesList(),
+        cargoId: state.cargoId,
+        unexpectedActive: state.unexpectedActive,
+        algorithm: state.algorithm,
+        lastResult: state.lastResult
+      };
+    },
+    trigger3DCnnScan(colorHex = 0x38bdf8, durationMs = 1500) {
+      if (three.scannerBeam && three.scannerRing) {
+        three.scannerBeam.material.color.setHex(colorHex);
+        three.scannerRing.material.color.setHex(colorHex);
+      }
+      three.scanUntilTime = performance.now() + durationMs;
+      const pickWp = state.waypoints.find((w) => w.action === "pick");
+      if (pickWp && three.ready) {
+        const p3 = to3D(pickWp.x, pickWp.y);
+        triggerSparks(p3.x, p3.z, colorHex);
+      }
+      ensureRenderLoop();
+    },
+    applyDetectedCargoAndRun(cargoId, preferredAlgo = null) {
+      if (cargoId) {
+        state.cargoId = cargoId;
+        if (el.cargoSelect) el.cargoSelect.value = cargoId;
+      }
+      if (preferredAlgo) {
+        selectAlgorithm(preferredAlgo, false);
+      }
+      if (three.ready) {
+        refreshCarriedCargoMesh();
+        rebuildThreeObstaclesAndWaypoints();
+      }
+      return runPythonSequence();
+    },
+    runWithAlgorithm(algoId) {
+      selectAlgorithm(algoId, true);
+    }
+  };
 
   init();
 });

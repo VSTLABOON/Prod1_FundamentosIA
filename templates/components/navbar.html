@@ -1,69 +1,100 @@
 <nav class="top-nav-bar" id="topNavBar" aria-label="Navegacion principal">
-    <div class="nav-inner">
+  <div class="nav-inner">
 
-      <!-- Enlaces de secciones principales -->
-      <ul class="nav-menu" role="menubar">
-        <li role="none">
-          <button class="nav-link-btn active" data-target="sectionAntecedentes" role="menuitem">
-            Antecedentes
-          </button>
-        </li>
-        <li role="none">
-          <button class="nav-link-btn" data-target="sectionClasificacion" role="menuitem">
-            Clasificacion Clasica de la IA
-          </button>
-        </li>
-        <li role="none">
-          <button class="nav-link-btn" data-target="sectionBusqueda" role="menuitem">
-            Algoritmos de Busqueda
-          </button>
-        </li>
-        <li role="none">
-          <button class="nav-link-btn" id="btnNavSimulador" data-target="sectionBusqueda" data-scroll="searchVisualizerAnchor" role="menuitem">
-            Simulador de Busqueda
-          </button>
-        </li>
-        <li role="none">
-          <button class="nav-link-btn" id="btnNavChatbotML" data-target="sectionBusqueda" data-scroll="chatbotMLAnchor" role="menuitem">
-            Chatbot ML
-          </button>
-        </li>
-        <li role="none">
-          <button class="nav-link-btn" data-target="sectionMachineLearning" role="menuitem">
-            Machine Learning
-          </button>
-        </li>
-        <li role="none">
-          <button class="nav-link-btn" data-target="sectionGlosario" role="menuitem">
-            Glosario
-          </button>
-        </li>
-        <li role="none">
-          <button class="nav-link-btn" data-target="sectionEnsayo" role="menuitem">
-            Ensayo
-          </button>
-        </li>
-        <li role="none">
-          <button class="nav-link-btn" data-target="sectionBrazo" role="menuitem">
-            Brazo Robotico 3D
-          </button>
-        </li>
-      </ul>
+    <!-- Boton de menu desplegable (visible en tablet y movil < 1080px) -->
+    <button type="button" class="nav-mobile-toggle" id="btnNavMobileToggle" aria-expanded="false" aria-controls="navDrawerPanel" aria-label="Abrir menu de secciones">
+      <span class="nav-hamburger-icon" aria-hidden="true">
+        <svg class="icon-menu-bars" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <svg class="icon-menu-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </span>
+      <span class="nav-mobile-toggle-text">Menu</span>
+      <span class="nav-mobile-sep" aria-hidden="true">&middot;</span>
+      <span class="nav-mobile-current" id="navMobileCurrentLabel">Antecedentes</span>
+    </button>
 
-      <!-- Herramientas globales: Buscador unificado, Concepto Aleatorio y Modo Oscuro -->
-      <div class="nav-actions">
-        <div class="global-search-wrapper" title="Buscar en el glosario de conceptos">
-          <div class="search-icon-box">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-          </div>
-          <input type="text" id="globalSearchInput" class="global-search-input" placeholder="Buscar concepto o termino..." aria-label="Buscar concepto en el glosario">
+    <!-- Enlaces principales (7 items en escritorio >= 1080px; lista vertical en Drawer < 1080px) -->
+    <ul class="nav-menu" id="navDrawerPanel" role="menubar">
+      <li role="none">
+        <button type="button" class="nav-link-btn active" data-target="sectionAntecedentes" data-label="Antecedentes" role="menuitem">
+          Antecedentes
+        </button>
+      </li>
+      <li role="none">
+        <button type="button" class="nav-link-btn" data-target="sectionClasificacion" data-label="Clasificacion IA" role="menuitem">
+          Clasificacion IA
+        </button>
+      </li>
+      <li class="nav-item-dropdown" id="navDropdownBusqueda" role="none">
+        <div class="nav-dropdown-trigger-group">
+          <button type="button" class="nav-link-btn" data-target="sectionBusqueda" data-label="Busqueda" role="menuitem">
+            Busqueda
+          </button>
+          <button type="button" class="nav-dropdown-caret" id="btnNavBusquedaCaret" aria-expanded="false" aria-controls="navSubmenuBusqueda" aria-label="Desplegar accesos directos de Busqueda">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
         </div>
+        <ul class="nav-submenu" id="navSubmenuBusqueda" role="menu" aria-label="Accesos directos en Busqueda">
+          <li role="none">
+            <button type="button" class="nav-link-btn nav-sublink-btn" id="btnNavSimulador" data-target="sectionBusqueda" data-scroll="searchVisualizerAnchor" data-label="Simulador de Busqueda" role="menuitem">
+              <span class="nav-sublink-title">Simulador de Busqueda</span>
+              <span class="nav-sublink-desc">Visualizador interactivo paso a paso</span>
+            </button>
+          </li>
+          <li role="none">
+            <button type="button" class="nav-link-btn nav-sublink-btn" id="btnNavChatbotML" data-target="sectionBusqueda" data-scroll="chatbotMLAnchor" data-label="Chatbot ML" role="menuitem">
+              <span class="nav-sublink-title">Chatbot ML</span>
+              <span class="nav-sublink-desc">Clasificador de 4 intenciones</span>
+            </button>
+          </li>
+        </ul>
+      </li>
+      <li role="none">
+        <button type="button" class="nav-link-btn" data-target="sectionMachineLearning" data-label="Machine Learning" role="menuitem">
+          Machine Learning
+        </button>
+      </li>
+      <li role="none">
+        <button type="button" class="nav-link-btn" data-target="sectionGlosario" data-label="Glosario" role="menuitem">
+          Glosario
+        </button>
+      </li>
+      <li role="none">
+        <button type="button" class="nav-link-btn" data-target="sectionEnsayo" data-label="Ensayo" role="menuitem">
+          Ensayo
+        </button>
+      </li>
+      <li role="none">
+        <button type="button" class="nav-link-btn nav-link-featured" data-target="sectionBrazo" data-label="Brazo Robotico 3D" role="menuitem">
+          <span class="nav-featured-dot" aria-hidden="true"></span>
+          Brazo Robotico 3D
+        </button>
+      </li>
+    </ul>
 
-        <button class="btn-icon" id="btnShuffle" title="Concepto Aleatorio" aria-label="Elegir concepto aleatorio">
+    <!-- Herramientas globales: Buscador unificado, Concepto Aleatorio y Modo Oscuro -->
+    <div class="nav-actions">
+      <div class="global-search-wrapper" title="Buscar en el glosario de conceptos">
+        <div class="search-icon-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        </div>
+        <input type="text" id="globalSearchInput" class="global-search-input" placeholder="Buscar concepto o termino..." aria-label="Buscar concepto en el glosario">
+      </div>
+
+      <div class="nav-icon-group">
+        <button type="button" class="btn-icon" id="btnShuffle" title="Concepto Aleatorio" aria-label="Elegir concepto aleatorio">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
         </button>
 
-        <button class="btn-icon" id="btnThemeToggle" title="Alternar modo claro / oscuro" aria-label="Cambiar tema">
+        <button type="button" class="btn-icon" id="btnThemeToggle" title="Alternar modo claro / oscuro" aria-label="Cambiar tema">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="5"></circle>
             <line x1="12" y1="1" x2="12" y2="3"></line>
@@ -78,4 +109,6 @@
         </button>
       </div>
     </div>
-  </nav>
+  </div>
+</nav>
+<div class="nav-drawer-backdrop" id="navDrawerBackdrop" aria-hidden="true"></div>

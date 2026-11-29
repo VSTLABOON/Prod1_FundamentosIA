@@ -210,6 +210,12 @@ ALGORITHMS_INFO: Dict[str, Dict[str, Any]] = {
         "paradigm": "Ciega",
         "description": "Se lanza por una rama hasta el fondo; suele dar giros largos o agotar su limite de pasos.",
     },
+    "dl_net": {
+        "id": "dl_net",
+        "name": "Red Profunda (DL)",
+        "paradigm": "Aprendizaje Profundo (MLP)",
+        "description": "Red neuronal profunda de 4 capas entrenada por imitacion sobre A* para decidir acciones angulares en tiempo real.",
+    },
 }
 
 
@@ -516,8 +522,9 @@ def compare_arm_algorithms(
     start_deg: Tuple[int, int] = (210, 35),
     target: Tuple[float, float] = (325.0, 125.0),
     raw_obstacles: Optional[List[Dict[str, Any]]] = None,
+    include_dl: bool = False,
 ) -> Dict[str, Any]:
-    """Ejecuta los 5 algoritmos sobre la misma celda robotica reutilizando el C-Space base."""
+    """Ejecuta los algoritmos sobre la misma celda robotica reutilizando el C-Space base."""
     d1, d2 = validate_start_deg(start_deg)
     if not isinstance(target, (list, tuple)) or len(target) < 2:
         raise ValueError("target debe contener [x, y]")
@@ -532,8 +539,9 @@ def compare_arm_algorithms(
     base_grid, tips = compute_base_cspace(obstacles)
     cspace, goals = mark_goals_on_cspace(base_grid, tips, tx, ty)
 
+    algo_ids = ("astar", "ucs", "greedy", "bfs", "dfs", "dl_net") if include_dl else ("astar", "ucs", "greedy", "bfs", "dfs")
     results = []
-    for algo_id in ("astar", "ucs", "greedy", "bfs", "dfs"):
+    for algo_id in algo_ids:
         t0 = time.perf_counter()
         res = _solve_stage_on_cspace(algo_id, start, cspace, goals, tx, ty, include_visuals=False)
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
@@ -711,6 +719,18 @@ def _solve_stage_on_cspace(
     found_goal: Optional[Tuple[int, int]] = None
     parents: Dict[Tuple[int, int], Optional[Tuple[int, int]]] = {start: None}
     failure_reason = ""
+
+    if algo == "dl_net":
+        import arm_ai_engine
+        return arm_ai_engine.solve_stage_with_dl(
+            start=start,
+            cspace=cspace,
+            goals=goals,
+            tx=tx,
+            ty=ty,
+            include_visuals=include_visuals,
+            allow_hybrid_shield=True,
+        )
 
     if algo == "bfs":
         q: deque[Tuple[int, int]] = deque([start])
@@ -1026,8 +1046,9 @@ def compare_arm_sequences(
     waypoints: Optional[List[Dict[str, Any]]] = None,
     raw_obstacles: Optional[List[Dict[str, Any]]] = None,
     cargo_id: Optional[str] = "battery_module",
+    include_dl: bool = False,
 ) -> Dict[str, Any]:
-    """Compara las 5 estrategias reutilizando el mapa de colisiones base y metas en Python."""
+    """Compara las estrategias reutilizando el mapa de colisiones base y metas en Python."""
     d1, d2 = validate_start_deg(start_deg)
     valid_waypoints = validate_waypoints(waypoints)
     obstacles = parse_obstacles(raw_obstacles)
@@ -1036,8 +1057,9 @@ def compare_arm_sequences(
     stage_goals = [mark_goals_on_cspace(base_grid, tips, wp["x"], wp["y"]) for wp in valid_waypoints]
     cargo_spec = resolve_cargo_spec(cargo_id)
 
+    algo_ids = ("astar", "ucs", "greedy", "bfs", "dfs", "dl_net") if include_dl else ("astar", "ucs", "greedy", "bfs", "dfs")
     results = []
-    for algo_id in ("astar", "ucs", "greedy", "bfs", "dfs"):
+    for algo_id in algo_ids:
         res = solve_arm_sequence(
             algorithm=algo_id,
             start_deg=(d1, d2),

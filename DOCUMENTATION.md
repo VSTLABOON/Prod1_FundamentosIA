@@ -20,11 +20,12 @@ El proyecto es una aplicacion web full-stack desarrollada en **Python** utilizan
    - Infografia oficial dedicada (`algoritmos_busqueda.png`) con visor Lightbox en alta definicion.
    - Clasificacion exhaustiva en 4 paradigmas: *Busqueda Ciega (No Informada)*, *Busqueda Heuristica (Informada)* con criterios de admisibilidad y consistencia, *Busqueda Local* con memoria O(1), y *Busqueda Evolutiva* con operadores geneticos.
    - Tabla comparativa de criterios operativos y referencias bibliograficas canonicas (Russell & Norvig, Nilsson, Hart et al., Goldberg).
-4. **Brazo Robotico 3D en Celda Automotriz (`brazo_robotico.html`, `robot_arm_search.py`, `arm_storage.py`)**:
-   - Escena industrial interactiva en **Three.js** conectada en tiempo real al Espacio de Configuraciones (C-Space) discreto de $72 \times 72 = 5{,}184$ estados ($\theta_1, \theta_2$ en pasos de $5^\circ$).
-   - Movimientos en **8 direcciones** (4 giros ortogonales de hombro `1.6` o codo `1.0` + 4 giros diagonales simultaneos hombro+codo `1.9` con heuristica octil admisible).
-   - Control de margen operativo esperado (`EXPECTED_MAX_EXPANSIONS = 900`, ~17% del C-Space) frente a topes duros extendidos (`MAX_DFS_EXPANSIONS = 2400`, `MAX_GREEDY_EXPANSIONS = 2200`), marcando corridas con mas de 900 posturas como **Fuera de expectativas (>900)** (`within_budget = False`).
-   - Tareas practicas multi-etapa (*Pick & Place*, *Soldar Puerta (3 pts)*, *Pasillo Estrecho*) con transporte fisico de piezas 3D (*Modulo Bateria EV 18 kg*, *Bastidor de Puerta 12 kg*, *Modulo LiDAR 5 kg*), cierre animado de mordazas de pinza, obstaculo imprevisto con replanificacion en vivo, **Bitacora SQL** (`arm_runs`), **Inventario de Carga Transportada** (`arm_cargo_ledger`), **Memoria de Rutas CBR** (`arm_route_cache`) y **Consultor Mini-RAG** en Python.
+4. **Brazo Robotico 3D con Vision CNN, Machine Learning y Deep Learning (`brazo_robotico.html`, `robot_arm_search.py`, `arm_ai_engine.py`, `train_arm_ai.py`, `arm_storage.py`)**:
+   - Enfoque de impacto social: **Clasificacion y Confinamiento Seguro sin Contacto de Residuos Peligrosos y Electronicos (RAEE)** (celdas de litio danadas de 18 kg, chatarra metalica contaminada de 12 kg y placas electronicas Pb/Cd de 5 kg).
+   - **Red Neuronal Convolucional 2D (CNN en PyTorch)**: Inspeccion cenital RGB 32x32 con mapas de activacion reales (`Conv1` 16x16, `Conv2` 8x8) y mapa termico de saliencia por gradiente, entrenada sobre 3,600 capturas con rotacion 360 grados, ruido optico y oclusion parcial.
+   - **Machine Learning Clasico (`scikit-learn`)**: `RandomForestClassifier` vs `LogisticRegression` para auditoria pre-maniobra de riesgo operativo SLA y `RandomForestRegressor` vs `Ridge` para estimacion energetica con carga fisica.
+   - **Aprendizaje Profundo (MLP de 4 capas en PyTorch)**: Politica neuronal en C-Space (`20 -> 96 -> 96 -> 48 -> 8`) entrenada sobre 18,000 estados optimos, ejecutable en vivo como estrategia `dl_net` en la escena **Three.js** junto con escaner optico 3D sobre la banda.
+   - Escena interactiva en **Three.js** conectada en tiempo real al Espacio de Configuraciones (C-Space) discreto de $72 \times 72 = 5{,}184$ estados ($\theta_1, \theta_2$ en pasos de $5^\circ$), **Bitacora SQL** (`arm_runs`), **Inventario de Carga** (`arm_cargo_ledger`), **Memoria de Rutas CBR** (`arm_route_cache`) y **Consultor Mini-RAG**.
 5. **Machine Learning (Aprendizaje Automatico)**:
    - Marco teorico formal del aprendizaje inductivo a partir de datos frente a la programacion basada en reglas fijas.
    - Desglose de los tres grandes paradigmas: *Supervisado*, *No Supervisado* y *Por Refuerzo*.
@@ -115,7 +116,8 @@ El proyecto es una aplicacion web full-stack desarrollada en **Python** utilizan
 - `POST /api/concepts/<int:id>/favorite`: Alternador del estado de favorito.
 - `GET /api/quiz`: Generador de cuestionario dinamico de opcion multiple.
 - `POST /api/chatbot/classify`, `POST /api/chatbot/verify-key`, `GET /api/chatbot/training-data`, `POST /api/chatbot/train`: Endpoints del clasificador ML for Kids.
-- `GET /api/arm/presets`, `POST /api/arm/solve`, `POST /api/arm/compare`, `POST /api/arm/solve-sequence`, `POST /api/arm/compare-sequence`: Planificador en C-Space del Brazo Robotico 3D.
+- `GET /api/arm/presets`, `POST /api/arm/solve`, `POST /api/arm/compare`, `POST /api/arm/solve-sequence`, `POST /api/arm/compare-sequence`: Planificador en C-Space y controlador Deep Learning (`dl_net`) del Brazo Robotico 3D.
+- `GET /api/arm/ai/metrics`, `POST /api/arm/ai/vision`, `POST /api/arm/ai/audit`, `POST /api/arm/ai/pipeline`: Inferencia ligera en tiempo real de CNN 2D, Machine Learning y Deep Learning sobre pesos entrenados (`models/arm_ai_weights.npz`).
 - `GET /api/arm/history`, `DELETE /api/arm/history`, `POST /api/arm/rag`: Bitacora SQL, Memoria de Rutas (CBR) y Consultor Mini-RAG sobre `glossary.db`.
 
 ---
