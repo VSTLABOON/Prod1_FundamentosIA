@@ -161,15 +161,34 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function getExactElementScrollTop(anchorEl) {
-    const topNav = document.getElementById("topNavBar");
-    const navHeight = topNav ? topNav.offsetHeight : 60;
-    const rect = anchorEl.getBoundingClientRect();
-    return Math.max(0, Math.round(window.scrollY + rect.top - navHeight - 12));
+  function getPageScrollY() {
+    return window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
   }
 
-  function scrollToAnchorPrecise(scrollTargetId, smooth = true) {
-    const anchorEl = document.getElementById(scrollTargetId);
+  function scrollPageToY(targetY, useSmooth = true) {
+    const y = Math.max(0, Math.round(targetY));
+    window.scrollTo({
+      top: y,
+      behavior: useSmooth ? "smooth" : "auto"
+    });
+    if (!useSmooth) {
+      if (document.scrollingElement) document.scrollingElement.scrollTop = y;
+      document.documentElement.scrollTop = y;
+      document.body.scrollTop = y;
+    }
+  }
+
+  function getExactElementScrollTop(anchorEl) {
+    const topNav = document.getElementById("topNavBar");
+    const navHeight = topNav ? Math.ceil(topNav.getBoundingClientRect().height) : 60;
+    const rect = anchorEl.getBoundingClientRect();
+    return Math.max(0, Math.round(getPageScrollY() + rect.top - navHeight - 12));
+  }
+
+  function scrollToAnchorPrecise(scrollTargetIdOrEl, smooth = true) {
+    const anchorEl = typeof scrollTargetIdOrEl === "string"
+      ? document.getElementById(scrollTargetIdOrEl)
+      : scrollTargetIdOrEl;
     if (!anchorEl) return;
 
     clearTimeout(programmaticScrollTimer);
@@ -177,34 +196,39 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const performScroll = (useSmooth) => {
       const exactTop = getExactElementScrollTop(anchorEl);
-      window.scrollTo({
-        top: exactTop,
-        behavior: useSmooth ? "smooth" : "auto"
-      });
+      scrollPageToY(exactTop, useSmooth);
     };
 
     requestAnimationFrame(() => {
       performScroll(smooth);
 
-      // Re-verificacion de precision tras estabilizacion de layout
+      // Re-verificacion de precision tras estabilizacion de layout movil/escritorio
       setTimeout(() => {
-        const currentDiff = Math.abs(window.scrollY - getExactElementScrollTop(anchorEl));
+        const currentDiff = Math.abs(getPageScrollY() - getExactElementScrollTop(anchorEl));
         if (!smooth && currentDiff > 2) {
           performScroll(false);
         }
       }, 90);
 
       programmaticScrollTimer = setTimeout(() => {
-        const finalDiff = Math.abs(window.scrollY - getExactElementScrollTop(anchorEl));
-        if (finalDiff > 4) {
-          performScroll(false);
+        const finalDiff = Math.abs(getPageScrollY() - getExactElementScrollTop(anchorEl));
+        if (finalDiff > 6) {
+          performScroll(smooth);
         }
         isProgrammaticScroll = false;
-      }, smooth ? 460 : 180);
+      }, smooth ? 480 : 180);
     });
   }
 
-  function switchSection(targetSectionId, scrollTargetId = null) {
+  window.scrollPageToElement = function scrollPageToElement(targetEl, smooth = true) {
+    scrollToAnchorPrecise(targetEl, smooth);
+  };
+
+  window.scrollPageToTop = function scrollPageToTop(smooth = true) {
+    scrollPageToY(0, smooth);
+  };
+
+  function switchSection(targetSectionId, scrollTargetId = null, historyMode = "push") {
     const wasSameSection = state.currentSection === targetSectionId;
     state.currentSection = targetSectionId;
 
@@ -223,7 +247,7 @@ document.addEventListener("DOMContentLoaded", () => {
       sec.classList.toggle("active", isTarget);
     });
 
-    // Sincronizar hash de la URL
+    // Sincronizar hash de la URL preservando historial de boton Atras en movil
     const subAnchor = SUB_ANCHORS.find(a => a.id === scrollTargetId);
     const hashMap = {
       sectionAntecedentes: "antecedentes",
@@ -234,8 +258,15 @@ document.addEventListener("DOMContentLoaded", () => {
       sectionEnsayo: "ensayo",
       sectionBrazo: "brazo-robotico"
     };
-    if (hashMap[targetSectionId]) {
-      history.replaceState(null, "", `#${hashMap[targetSectionId]}`);
+    if (hashMap[targetSectionId] && historyMode !== "none") {
+      const nextHash = `#${hashMap[targetSectionId]}`;
+      if (window.location.hash !== nextHash) {
+        if (historyMode === "push") {
+          history.pushState(null, "", nextHash);
+        } else {
+          history.replaceState(null, "", nextHash);
+        }
+      }
     }
 
     if (targetSectionId === "sectionGlosario") {
@@ -247,10 +278,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } else {
       clearTimeout(programmaticScrollTimer);
       isProgrammaticScroll = true;
-      window.scrollTo({
-        top: 0,
-        behavior: wasSameSection ? "smooth" : "auto"
-      });
+      scrollPageToY(0, wasSameSection);
       programmaticScrollTimer = setTimeout(() => {
         isProgrammaticScroll = false;
       }, wasSameSection ? 420 : 100);
@@ -341,26 +369,46 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }, { passive: true });
 
-    const hash = window.location.hash.toLowerCase();
-    if (hash === "#clasificacion") {
-      switchSection("sectionClasificacion");
-    } else if (hash === "#simulador-busqueda" || hash === "#simulador") {
-      switchSection("sectionBusqueda", "searchVisualizerAnchor");
-    } else if (hash === "#chatbot-ml" || hash === "#chatbot") {
-      switchSection("sectionBusqueda", "chatbotMLAnchor");
-    } else if (hash === "#busqueda" || hash === "#algoritmos-busqueda") {
-      switchSection("sectionBusqueda");
-    } else if (hash === "#machine-learning" || hash === "#ml") {
-      switchSection("sectionMachineLearning");
-    } else if (hash === "#glosario") {
-      switchSection("sectionGlosario");
-    } else if (hash === "#ensayo") {
-      switchSection("sectionEnsayo");
-    } else if (hash === "#brazo-robotico" || hash === "#brazo") {
-      switchSection("sectionBrazo");
-    } else {
-      switchSection("sectionAntecedentes");
+    function applyRouteFromHash(historyMode = "replace") {
+      const hash = window.location.hash.toLowerCase();
+      // Ignorar hashes internos del indice del ensayo cuando ya estamos en Ensayo
+      if (hash.startsWith("#ensayo-")) {
+        if (state.currentSection !== "sectionEnsayo") {
+          switchSection("sectionEnsayo", null, "none");
+        }
+        const chapterEl = document.querySelector(hash);
+        if (chapterEl) scrollToAnchorPrecise(chapterEl, true);
+        return;
+      }
+
+      if (hash === "#clasificacion") {
+        switchSection("sectionClasificacion", null, historyMode);
+      } else if (hash === "#simulador-busqueda" || hash === "#simulador") {
+        switchSection("sectionBusqueda", "searchVisualizerAnchor", historyMode);
+      } else if (hash === "#chatbot-ml" || hash === "#chatbot") {
+        switchSection("sectionBusqueda", "chatbotMLAnchor", historyMode);
+      } else if (hash === "#busqueda" || hash === "#algoritmos-busqueda") {
+        switchSection("sectionBusqueda", null, historyMode);
+      } else if (hash === "#machine-learning" || hash === "#ml") {
+        switchSection("sectionMachineLearning", null, historyMode);
+      } else if (hash === "#glosario") {
+        switchSection("sectionGlosario", null, historyMode);
+      } else if (hash === "#ensayo") {
+        switchSection("sectionEnsayo", null, historyMode);
+      } else if (hash === "#brazo-robotico" || hash === "#brazo") {
+        switchSection("sectionBrazo", null, historyMode);
+      } else {
+        switchSection("sectionAntecedentes", null, historyMode);
+      }
     }
+
+    window.addEventListener("hashchange", () => {
+      setNavDropdownOpen(false);
+      setNavDrawerOpen(false);
+      applyRouteFromHash("none");
+    });
+
+    applyRouteFromHash("replace");
   }
 
   /* ==========================================================================
@@ -1305,14 +1353,15 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!btn) return;
 
     const syncVisibility = () => {
-      btn.classList.toggle("visible", window.scrollY > 420);
+      btn.classList.toggle("visible", getPageScrollY() > 420);
     };
 
     window.addEventListener("scroll", syncVisibility, { passive: true });
+    document.addEventListener("scroll", syncVisibility, { passive: true, capture: true });
     syncVisibility();
 
     btn.addEventListener("click", () => {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      scrollPageToY(0, true);
     });
   }
 

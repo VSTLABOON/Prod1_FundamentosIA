@@ -1,364 +1,602 @@
 <section id="sectionBrazo" class="main-page-section" aria-labelledby="headingBrazo">
   <header class="section-hero-header">
-    <div class="section-pill">Impacto Social en Python &bull; Gestion sin Contacto de Residuos Peligrosos (RAEE)</div>
+    <div class="section-pill">Caso Aplicado Integrador &bull; Robotica Autonoma e Impacto Social</div>
     <h1 id="headingBrazo" class="section-main-title">
-      Brazo Robotico <span class="accent">Autonomo 3D</span> con Vision CNN, ML y Deep Learning
+      Confinamiento Autonomo de Residuos Peligrosos con <span class="accent">CNN, Machine Learning y Deep Learning</span>
     </h1>
     <p class="section-lead-text">
-      Celda robotica autonoma para separar y confinar residuos peligrosos (baterias de litio danadas, chatarra cortante y placas con metales pesados), eliminando la exposicion humana a sustancias toxicas, incendios termicos y lesiones ergonomicas mediante tres modelos reales entrenados en Python.
+      Integracion practica de los paradigmas del compendio en una celda robotica 3D disenada para clasificar, auditar y aislar residuos electronicos peligrosos (RAEE) sin exponer a trabajadores humanos a fugas termicas, cortes o metales pesados.
     </p>
 
-    <div class="ai-social-banner" aria-label="Justificacion social y paradigmas de IA ejecutados">
-      <div class="ai-social-item">
-        <span class="ai-social-kicker">01 &middot; Red Convolucional (CNN 2D)</span>
-        <strong>Inspeccion Optica sin Contacto</strong>
-        <p>Clasifica imagenes RGB 32&times;32 del residuo en banda pese a polvo, rotacion y oclusion parcial.</p>
-      </div>
-      <div class="ai-social-item">
-        <span class="ai-social-kicker">02 &middot; Machine Learning Clasico</span>
-        <strong>Auditoria de Riesgo y Energia</strong>
-        <p>Random Forest y Regresion Logistica predicen viabilidad SLA y sobrecarga electrica antes de mover el brazo.</p>
-      </div>
-      <div class="ai-social-item">
-        <span class="ai-social-kicker">03 &middot; Deep Learning (MLP 4 Capas)</span>
-        <strong>Controlador Neuronal C-Space</strong>
-        <p>Politica profunda (20&rarr;96&rarr;96&rarr;48&rarr;8) entrenada sobre 18,000 estados optimos de A* para evadir colisiones.</p>
-      </div>
-    </div>
+    <!-- Indice rapido de los 4 apartados academicos solicitados -->
+    <nav class="arm-rubric-nav" aria-label="Apartados del caso aplicado">
+      <button type="button" class="arm-rubric-pill" data-arm-jump="armSecProblema">1. Descripcion del Problema</button>
+      <button type="button" class="arm-rubric-pill is-primary" data-arm-jump="armSecEjecucion">2. Ejecucion en Vivo (3D + IA)</button>
+      <button type="button" class="arm-rubric-pill" data-arm-jump="armSecResultados">3. Resultados de Ejecucion</button>
+      <button type="button" class="arm-rubric-pill" data-arm-jump="armSecInterpretacion">4. Interpretacion y Conclusiones</button>
+    </nav>
   </header>
 
-  <div class="arm-card" id="robotArmCard">
-    <!-- Barra superior: Tareas reales y acciones -->
-    <div class="arm-topbar">
-      <div class="arm-presets" id="armPresetButtons" role="group" aria-label="Misiones de confinamiento en celda"></div>
-
-      <div class="arm-actions" aria-label="Controles y herramientas de la celda">
-        <button type="button" class="arm-btn-scan-ai" id="armBtnScanCnn" title="Activar escaner optico 3D, clasificar residuo con CNN y ejecutar maniobra autonoma">Escanear Residuo (CNN)</button>
-
-        <div class="arm-action-group arm-action-sim" role="group" aria-label="Simulacion de escena">
-          <button type="button" class="arm-btn-emergency" id="armBtnEmergency" title="Colocar un obstaculo inesperado y obligar al robot a recalcular">Imprevisto</button>
-          <button type="button" class="sv-btn-ghost" id="armBtnReset" title="Restaurar escena inicial de la mision activa">Reiniciar</button>
-        </div>
-
-        <div class="arm-action-group arm-action-inspect" role="group" aria-label="Analisis, metricas y bitacora">
-          <button type="button" class="sv-btn-ghost" id="armBtnJumpLab" title="Desplazarse al Centro de Inspeccion Neuronal en Tiempo Real">Lab IA</button>
-          <button type="button" class="sv-btn-ghost arm-btn-metrics" id="armBtnAiMetrics" title="Ver curvas de entrenamiento, matrices de confusion y resultados experimentales">Metricas IA</button>
-          <button type="button" class="sv-btn-accent" id="armBtnCompare" title="Comparar las 5 busquedas clasicas frente a la Red Profunda">Comparar</button>
-          <button type="button" class="sv-btn-ghost" id="armBtnHistory" title="Abrir bitacora SQLite, memoria de rutas y consultor RAG">Bitacora SQL <span class="arm-count-pill" id="armHistoryCount">0</span></button>
-        </div>
-      </div>
+  <!-- ========================================================================
+       APARTADO 1: DESCRIPCION DEL PROBLEMA SOCIAL Y ARQUITECTURA DE SOLUCION
+       ======================================================================== -->
+  <div id="armSecProblema" class="arm-editorial-anchor">
+    <div class="editorial-divider arm-first-divider">
+      <h2 class="subheading-editorial">1. Descripcion del Problema Social y Propuesta con IA</h2>
+      <span class="divider-line"></span>
     </div>
 
-    <!-- Selector de estrategias (5 busquedas en grafos + 1 controlador Deep Learning) -->
-    <div class="arm-algo-bar arm-algo-bar-6" role="tablist" aria-label="Elegir estrategia de planificacion o red profunda">
-      <button type="button" class="arm-algo-pill active" data-algo="astar" role="tab" aria-selected="true">
-        <span class="arm-algo-head">
-          <span class="arm-algo-name">A* (Heuristica)</span>
-          <i class="arm-algo-dot dot-smart"></i>
-        </span>
-        <span class="arm-algo-desc">Directo y optimo</span>
-      </button>
-      <button type="button" class="arm-algo-pill arm-algo-pill-dl" data-algo="dl_net" role="tab" aria-selected="false">
-        <span class="arm-algo-head">
-          <span class="arm-algo-name">Red Profunda (DL)</span>
-          <i class="arm-algo-dot dot-dl"></i>
-        </span>
-        <span class="arm-algo-desc">MLP 4 capas en vivo</span>
-      </button>
-      <button type="button" class="arm-algo-pill" data-algo="ucs" role="tab" aria-selected="false">
-        <span class="arm-algo-head">
-          <span class="arm-algo-name">Costo Uniforme</span>
-          <i class="arm-algo-dot dot-safe"></i>
-        </span>
-        <span class="arm-algo-desc">Optimo, revisa todo</span>
-      </button>
-      <button type="button" class="arm-algo-pill" data-algo="greedy" role="tab" aria-selected="false">
-        <span class="arm-algo-head">
-          <span class="arm-algo-name">Voraz</span>
-          <i class="arm-algo-dot dot-fast"></i>
-        </span>
-        <span class="arm-algo-desc">Rapido, puede desviarse</span>
-      </button>
-      <button type="button" class="arm-algo-pill" data-algo="bfs" role="tab" aria-selected="false">
-        <span class="arm-algo-head">
-          <span class="arm-algo-name">Anchura (BFS)</span>
-          <i class="arm-algo-dot dot-blind"></i>
-        </span>
-        <span class="arm-algo-desc">Explora por capas</span>
-      </button>
-      <button type="button" class="arm-algo-pill" data-algo="dfs" role="tab" aria-selected="false">
-        <span class="arm-algo-head">
-          <span class="arm-algo-name">Profundidad (DFS)</span>
-          <i class="arm-algo-dot dot-risk"></i>
-        </span>
-        <span class="arm-algo-desc">Avanza a ciegas</span>
-      </button>
+    <div class="ml-comparison-grid arm-problem-grid">
+      <article class="ml-comparison-card traditional">
+        <div class="comparison-tag">Necesidad Social Atendida</div>
+        <h3 class="comparison-title">Riesgo Sanitario en el Triaje Manual de Residuos Electronicos (RAEE)</h3>
+        <div class="paradigm-pipeline">
+          <span class="pipeline-node">Baterias de Litio Danadas</span>
+          <span class="pipeline-plus">+</span>
+          <span class="pipeline-node">Separacion Manual</span>
+          <span class="pipeline-arrow">&rarr;</span>
+          <span class="pipeline-result">Incendios, Cortes y Toxicidad</span>
+        </div>
+        <p class="comparison-desc">
+          En Mexico se generan mas de <strong>1.2 millones de toneladas anuales de desechos electronicos</strong>. En centros de acopio y reciclaje, el personal separa manualmente celdas de litio hinchadas (propensas a explosion termica y gases de fluoruro de hidrogeno), chatarra metalica punzocortante y placas impresas con plomo, cadmio y mercurio, sufriendo lesiones ergonomicas e intoxicacion cronica.
+        </p>
+      </article>
+
+      <article class="ml-comparison-card learning">
+        <div class="comparison-tag accent">Arquitectura Ejecutada en Python</div>
+        <h3 class="comparison-title">Celda Robotica Sin Contacto Gobernada por Tres Modelos de IA</h3>
+        <div class="paradigm-pipeline">
+          <span class="pipeline-node">Vision CNN 2D</span>
+          <span class="pipeline-arrow">&rarr;</span>
+          <span class="pipeline-node">Auditoria ML</span>
+          <span class="pipeline-arrow">&rarr;</span>
+          <span class="pipeline-result accent">Control DL / A* en 3D</span>
+        </div>
+        <p class="comparison-desc">
+          Se sustituye la manipulacion humana directa mediante tres programas reales acoplados en cascada: <strong>1) Red Convolucional (CNN 2D)</strong> que identifica el residuo por vision cenital pese a suciedad u oclusion; <strong>2) Machine Learning (Random Forest)</strong> que predice riesgo de bloqueo y demanda energetica segun el peso (5 a 18 kg); y <strong>3) Deep Learning (MLP de 4 capas)</strong> entrenado sobre rutas optimas de <strong>A*</strong> para confinar la pieza sin colisiones.
+        </p>
+      </article>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       APARTADO 2: EJECUCION INTERACTIVA EN VIVO (CELDA 3D + INSPECTOR IA)
+       ======================================================================== -->
+  <div id="armSecEjecucion" class="arm-editorial-anchor">
+    <div class="editorial-divider">
+      <h2 class="subheading-editorial">2. Ejecucion Interactiva: Celda Robotica 3D y Modelos en Tiempo Real</h2>
+      <span class="divider-line"></span>
     </div>
 
-    <!-- Barra de reproduccion con progreso y velocidad -->
-    <div class="arm-playback-bar">
-      <div class="arm-playback-left">
-        <button type="button" class="arm-play-btn" id="armBtnPlayPause">Pausar</button>
-        <button type="button" class="sv-btn-ghost" id="armBtnReplay">Repetir</button>
-        <div class="arm-phase-wrap">
-          <span class="arm-phase-badge" id="armPhaseBadge">Preparando...</span>
-          <div class="arm-phase-progress"><div class="arm-phase-fill" id="armPhaseFill"></div></div>
+    <div class="arm-card" id="robotArmCard">
+      <!-- Barra guiada en 2 pasos simples -->
+      <div class="arm-topbar">
+        <div class="arm-step-group">
+          <span class="arm-step-kicker">Paso 1 &middot; Escenario:</span>
+          <div class="arm-presets" id="armPresetButtons" role="group" aria-label="Misiones de confinamiento en celda"></div>
+        </div>
+
+        <div class="arm-actions" aria-label="Controles de ejecucion de la celda">
+          <button type="button" class="arm-btn-scan-ai" id="armBtnScanCnn" title="Escanear residuo con CNN 2D, auditar energia con ML y ejecutar traslado 3D">
+            Escanear y Confinar con IA
+          </button>
+
+          <div class="arm-action-group arm-action-sim" role="group" aria-label="Alteraciones de escena">
+            <button type="button" class="arm-btn-emergency" id="armBtnEmergency" title="Introducir un contenedor caido inesperado y obligar a recalcular la ruta en vivo">Imprevisto</button>
+            <button type="button" class="sv-btn-ghost" id="armBtnReset" title="Restaurar posicion original de la celda">Reiniciar</button>
+          </div>
+
+          <div class="arm-action-group arm-action-inspect" role="group" aria-label="Comparativa y registro SQL">
+            <button type="button" class="sv-btn-accent" id="armBtnCompare" title="Comparar las 5 busquedas en grafos del compendio frente a la Red Profunda">Comparar Algoritmos</button>
+            <button type="button" class="sv-btn-ghost" id="armBtnHistory" title="Consultar historial en SQLite, memoria de rutas y Mini-RAG">Bitacora SQL <span class="arm-count-pill" id="armHistoryCount">0</span></button>
+          </div>
         </div>
       </div>
 
-      <div class="arm-playback-right">
-        <label class="arm-cargo-picker" for="armCargoSelect">
-          <span class="arm-speed-label">Residuo / Carga:</span>
-          <select id="armCargoSelect" class="arm-cargo-select" aria-label="Residuo peligroso a confinar">
-            <option value="battery_module">Celda Litio EV Danada (18 kg)</option>
-            <option value="door_panel">Chatarra Metalica Cortante (12 kg)</option>
-            <option value="ecu_sensor">Placa Electronica RAEE (5 kg)</option>
-          </select>
-        </label>
+      <!-- Selector de algoritmo de movimiento (conecta Busqueda en Grafos con Deep Learning) -->
+      <div class="arm-algo-bar arm-algo-bar-6" role="tablist" aria-label="Elegir controlador de movimiento del brazo">
+        <button type="button" class="arm-algo-pill active" data-algo="astar" role="tab" aria-selected="true">
+          <span class="arm-algo-head">
+            <span class="arm-algo-name">A* (Heuristica)</span>
+            <i class="arm-algo-dot dot-smart"></i>
+          </span>
+          <span class="arm-algo-desc">Ruta exacta optima</span>
+        </button>
+        <button type="button" class="arm-algo-pill arm-algo-pill-dl" data-algo="dl_net" role="tab" aria-selected="false">
+          <span class="arm-algo-head">
+            <span class="arm-algo-name">Red Profunda (DL)</span>
+            <i class="arm-algo-dot dot-dl"></i>
+          </span>
+          <span class="arm-algo-desc">Politica MLP 4 capas</span>
+        </button>
+        <button type="button" class="arm-algo-pill" data-algo="ucs" role="tab" aria-selected="false">
+          <span class="arm-algo-head">
+            <span class="arm-algo-name">Costo Uniforme</span>
+            <i class="arm-algo-dot dot-safe"></i>
+          </span>
+          <span class="arm-algo-desc">Optimo sin heuristica</span>
+        </button>
+        <button type="button" class="arm-algo-pill" data-algo="greedy" role="tab" aria-selected="false">
+          <span class="arm-algo-head">
+            <span class="arm-algo-name">Voraz</span>
+            <i class="arm-algo-dot dot-fast"></i>
+          </span>
+          <span class="arm-algo-desc">Guia rapida, da rodeos</span>
+        </button>
+        <button type="button" class="arm-algo-pill" data-algo="bfs" role="tab" aria-selected="false">
+          <span class="arm-algo-head">
+            <span class="arm-algo-name">Anchura (BFS)</span>
+            <i class="arm-algo-dot dot-blind"></i>
+          </span>
+          <span class="arm-algo-desc">Busqueda ciega por capas</span>
+        </button>
+        <button type="button" class="arm-algo-pill" data-algo="dfs" role="tab" aria-selected="false">
+          <span class="arm-algo-head">
+            <span class="arm-algo-name">Profundidad (DFS)</span>
+            <i class="arm-algo-dot dot-risk"></i>
+          </span>
+          <span class="arm-algo-desc">Ciega, propensa a fallar</span>
+        </button>
+      </div>
 
-        <div class="arm-speed-group" role="group" aria-label="Velocidad de animacion">
-          <span class="arm-speed-label">Velocidad:</span>
-          <button type="button" class="arm-speed-btn" data-speed="0.45">0.5&times;</button>
-          <button type="button" class="arm-speed-btn active" data-speed="1">1&times;</button>
-          <button type="button" class="arm-speed-btn" data-speed="2.2">2&times;</button>
+      <!-- Barra de reproduccion, residuo activo y velocidad -->
+      <div class="arm-playback-bar">
+        <div class="arm-playback-left">
+          <button type="button" class="arm-play-btn" id="armBtnPlayPause">Pausar</button>
+          <button type="button" class="sv-btn-ghost" id="armBtnReplay">Repetir</button>
+          <div class="arm-phase-wrap">
+            <span class="arm-phase-badge" id="armPhaseBadge">Preparando...</span>
+            <div class="arm-phase-progress"><div class="arm-phase-fill" id="armPhaseFill"></div></div>
+          </div>
+        </div>
+
+        <div class="arm-playback-right">
+          <label class="arm-cargo-picker" for="armCargoSelect">
+            <span class="arm-speed-label">Residuo:</span>
+            <select id="armCargoSelect" class="arm-cargo-select" aria-label="Residuo peligroso a confinar">
+              <option value="battery_module">Celda Litio EV Danada (18 kg)</option>
+              <option value="door_panel">Chatarra Metalica Cortante (12 kg)</option>
+              <option value="ecu_sensor">Placa Electronica RAEE (5 kg)</option>
+            </select>
+          </label>
+
+          <div class="arm-speed-group" role="group" aria-label="Velocidad de animacion">
+            <span class="arm-speed-label">Velocidad:</span>
+            <button type="button" class="arm-speed-btn" data-speed="0.45">0.5&times;</button>
+            <button type="button" class="arm-speed-btn active" data-speed="1">1&times;</button>
+            <button type="button" class="arm-speed-btn" data-speed="2.2">2&times;</button>
+          </div>
         </div>
       </div>
-    </div>
 
-    <!-- Doble vista sincronizada -->
-    <div class="arm-dual-stage">
-      <div class="arm-panel arm-panel-3d">
-        <div class="arm-panel-head">
-          <span class="arm-panel-title">Celda de Confinamiento RAEE 3D + Escaner CNN</span>
-          <span class="arm-panel-hint">Arrastra obstaculos o activa Escanear Residuo</span>
-        </div>
-        <div class="arm-3d-wrap" id="arm3dContainer" aria-label="Escena 3D interactiva del brazo robotico">
-          <div class="arm-top-huds">
-            <div class="arm-cam-hud" role="group" aria-label="Camara 3D">
-              <button type="button" class="arm-cam-btn active" data-cam="iso">3D</button>
-              <button type="button" class="arm-cam-btn" data-cam="top">Planta</button>
+      <!-- Doble vista sincronizada: Escena Fisica 3D + Espacio de Configuraciones (C-Space) -->
+      <div class="arm-dual-stage">
+        <div class="arm-panel arm-panel-3d">
+          <div class="arm-panel-head">
+            <span class="arm-panel-title">Celda de Confinamiento 3D + Escaner Optico</span>
+            <span class="arm-panel-hint">Arrastra modulos para cambiar obstaculos en vivo</span>
+          </div>
+          <div class="arm-3d-wrap" id="arm3dContainer" aria-label="Escena 3D interactiva del brazo robotico">
+            <div class="arm-top-huds">
+              <div class="arm-cam-hud" role="group" aria-label="Camara 3D">
+                <button type="button" class="arm-cam-btn active" data-cam="iso">3D</button>
+                <button type="button" class="arm-cam-btn" data-cam="top">Planta</button>
+              </div>
+              <div class="arm-telemetry-hud" id="armTelemetryHud">170&deg; / 15&deg; &middot; Pinza libre</div>
             </div>
-            <div class="arm-telemetry-hud" id="armTelemetryHud">170° / 15° &middot; Pinza libre</div>
+            <div class="arm-bottom-huds">
+              <div class="arm-cnn-scan-hud" id="armCnnScanHud" hidden>Escaner Optico CNN: Analizando residuo en banda...</div>
+              <div class="arm-hover-hud" id="armHoverHud" hidden></div>
+            </div>
           </div>
-          <div class="arm-bottom-huds">
-            <div class="arm-cnn-scan-hud" id="armCnnScanHud" hidden>Escaner Optico CNN: Analizando residuo en banda...</div>
-            <div class="arm-hover-hud" id="armHoverHud" hidden></div>
+        </div>
+
+        <div class="arm-panel arm-panel-cspace">
+          <div class="arm-panel-head">
+            <span class="arm-panel-title">Espacio de Configuraciones Angular (C-Space)</span>
+            <span class="arm-panel-hint">Pasa el cursor para previsualizar postura 3D</span>
+          </div>
+          <div class="arm-canvas-wrap arm-cspace-wrap">
+            <canvas id="armCspaceCanvas" class="arm-canvas arm-cspace-canvas" width="400" height="400" aria-label="Mapa visual de posturas del brazo"></canvas>
+          </div>
+          <div class="arm-legend">
+            <span><i class="arm-dot dot-free"></i>Libre</span>
+            <span><i class="arm-dot dot-obs"></i>Colision</span>
+            <span><i class="arm-dot dot-exp"></i>Explorada</span>
+            <span><i class="arm-dot dot-path"></i>Ruta elegida</span>
+            <span><i class="arm-dot dot-goal"></i>Meta</span>
           </div>
         </div>
       </div>
 
-      <div class="arm-panel arm-panel-cspace">
-        <div class="arm-panel-head">
-          <span class="arm-panel-title">Espacio de Configuraciones (C-Space)</span>
-          <span class="arm-panel-hint">Pasa el cursor para previsualizar postura</span>
+      <!-- Indicadores clave de la ejecucion fisica -->
+      <div class="arm-bottom-strip" aria-live="polite">
+        <div class="arm-kpis">
+          <div class="arm-kpi">
+            <span class="arm-kpi-label">Posturas evaluadas</span>
+            <strong class="arm-kpi-val" id="armStatExpanded">&mdash;</strong>
+          </div>
+          <div class="arm-kpi">
+            <span class="arm-kpi-label">Gasto energetico</span>
+            <strong class="arm-kpi-val" id="armStatEnergy">&mdash;</strong>
+          </div>
+          <div class="arm-kpi" id="armKpiStatusBox">
+            <span class="arm-kpi-label">Estado de mision</span>
+            <strong class="arm-kpi-val" id="armStatStatus">&mdash;</strong>
+          </div>
         </div>
-        <div class="arm-canvas-wrap arm-cspace-wrap">
-          <canvas id="armCspaceCanvas" class="arm-canvas arm-cspace-canvas" width="400" height="400" aria-label="Mapa visual de posturas del brazo"></canvas>
-        </div>
-        <div class="arm-legend">
-          <span><i class="arm-dot dot-free"></i>Libre</span>
-          <span><i class="arm-dot dot-obs"></i>Choca</span>
-          <span><i class="arm-dot dot-exp"></i>Probado</span>
-          <span><i class="arm-dot dot-path"></i>Elegido</span>
-          <span><i class="arm-dot dot-goal"></i>Meta</span>
+
+        <div class="arm-verdict-box" id="armVerdictBox">
+          <span id="armVerdictText">Calculando ciclo de confinamiento en Python...</span>
         </div>
       </div>
     </div>
 
-    <!-- Franja inferior limpia -->
-    <div class="arm-bottom-strip" aria-live="polite">
-      <div class="arm-kpis">
-        <div class="arm-kpi">
-          <span class="arm-kpi-label">Posturas probadas</span>
-          <strong class="arm-kpi-val" id="armStatExpanded">&mdash;</strong>
+    <!-- INSPECTOR INTERACTIVO GUIADO POR ETAPAS (1 ETAPA A LA VEZ PARA CERO SATURACION) -->
+    <div class="ai-lab-card" id="armAiLabCard">
+      <div class="ai-lab-header">
+        <div>
+          <span class="section-pill ai-lab-pill">Inspeccion Interna de los 3 Modelos Ejecutados en Python</span>
+          <h3 class="ai-lab-title">¿Como toman decisiones la CNN, el Machine Learning y el Deep Learning?</h3>
+          <p class="ai-lab-subtitle">
+            Selecciona cualquiera de las <strong>3 etapas</strong> de abajo para inspeccionar y poner a prueba cada modelo por separado, o ejecuta la secuencia completa hacia el brazo 3D.
+          </p>
         </div>
-        <div class="arm-kpi">
-          <span class="arm-kpi-label">Energia</span>
-          <strong class="arm-kpi-val" id="armStatEnergy">&mdash;</strong>
-        </div>
-        <div class="arm-kpi" id="armKpiStatusBox">
-          <span class="arm-kpi-label">Confinamiento</span>
-          <strong class="arm-kpi-val" id="armStatStatus">&mdash;</strong>
+        <div class="ai-lab-header-actions">
+          <button type="button" class="arm-btn-scan-ai" id="aiLabRunPipelineBtn">Ejecutar Flujo Completo (01 &rarr; 02 &rarr; 03)</button>
+          <button type="button" class="sv-btn-ghost" id="aiLabToggleAllBtn" aria-pressed="false">Ver las 3 etapas juntas</button>
+          <button type="button" class="sv-btn-ghost" id="aiLabJumpTopBtn">Ver Brazo 3D</button>
         </div>
       </div>
 
-      <div class="arm-verdict-box" id="armVerdictBox">
-        <span id="armVerdictText">Calculando ciclo de trabajo en Python...</span>
+      <!-- Selector interactivo de las 3 etapas (actua como pestanas claras + indicador en vivo) -->
+      <div class="ai-pipeline-stepper" id="aiPipelineStepper" role="tablist" aria-label="Seleccionar etapa de IA a inspeccionar">
+        <button type="button" class="ai-step-item is-done is-selected" data-ai-step="cnn" role="tab" aria-selected="true">
+          <span class="ai-step-num">01</span>
+          <div class="ai-step-copy">
+            <strong>1. Red Convolucional (CNN 2D)</strong>
+            <span id="aiStepCnnStatus">Clasificando residuo en banda...</span>
+          </div>
+        </button>
+        <span class="ai-step-arrow" aria-hidden="true">&rarr;</span>
+        <button type="button" class="ai-step-item is-done" data-ai-step="ml" role="tab" aria-selected="false">
+          <span class="ai-step-num">02</span>
+          <div class="ai-step-copy">
+            <strong>2. Machine Learning (Random Forest)</strong>
+            <span id="aiStepMlStatus">Evaluando riesgo y energia...</span>
+          </div>
+        </button>
+        <span class="ai-step-arrow" aria-hidden="true">&rarr;</span>
+        <button type="button" class="ai-step-item is-done" data-ai-step="dl" role="tab" aria-selected="false">
+          <span class="ai-step-num">03</span>
+          <div class="ai-step-copy">
+            <strong>3. Deep Learning (MLP 4 Capas)</strong>
+            <span id="aiStepDlStatus">Politica neuronal lista</span>
+          </div>
+        </button>
+      </div>
+
+      <div class="ai-lab-grid is-tabbed-mode" id="aiLabPanelsGrid">
+        <!-- ETAPA 1: RED NEURONAL CONVOLUCIONAL (CNN 2D) -->
+        <article class="ai-module-panel is-stage-visible" data-ai-pane="cnn" aria-labelledby="aiPanelCnnTitle">
+          <div class="ai-stage-split">
+            <div class="ai-stage-visual-col">
+              <div class="ai-module-top">
+                <span class="ai-paradigm-tag tag-cnn">Etapa 01 &middot; Red Neuronal Convolucional 2D</span>
+                <span class="ai-latency-badge" id="aiCnnLatency">0.8 ms</span>
+              </div>
+              <h4 class="ai-module-heading" id="aiPanelCnnTitle">Percepcion Optica Sin Contacto (Imagen RGB 32&times;32)</h4>
+              <p class="ai-stage-lead">
+                Antes de acercar el brazo, una camara cenital fotografia el objeto en la banda. Los filtros convolucionales extraen bordes (<code>Conv1</code>) y formas geometricas (<code>Conv2</code>) para distinguir el tipo de peligro aunque el residuo llegue sucio o cubierto parcialmente.
+              </p>
+
+              <div class="ai-cnn-canvases">
+                <div class="ai-canvas-box">
+                  <div class="ai-canvas-caption">
+                    <span>Entrada 32&times;32</span>
+                    <strong id="aiCnnOverlayLabel">Camara + Saliencia</strong>
+                  </div>
+                  <canvas id="aiCnnInputCanvas" width="160" height="160" aria-label="Captura cenital del residuo y mapa de calor de saliencia"></canvas>
+                </div>
+                <div class="ai-canvas-box">
+                  <div class="ai-canvas-caption">
+                    <span>Mapas de Caracteristicas</span>
+                    <strong>Conv1 (16&sup2;) / Conv2 (8&sup2;)</strong>
+                  </div>
+                  <canvas id="aiCnnMapsCanvas" width="320" height="320" aria-label="Mapas de activacion reales de las capas convolucionales"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <div class="ai-stage-controls-col">
+              <div class="ai-subheading-mini">1. Elige la muestra bajo la camara</div>
+              <div class="ai-cnn-sample-tabs" role="group" aria-label="Muestra de residuo bajo la camara">
+                <button type="button" class="ai-sample-btn active" data-cnn-cls="0">Litio EV (18 kg)</button>
+                <button type="button" class="ai-sample-btn" data-cnn-cls="1">Chatarra (12 kg)</button>
+                <button type="button" class="ai-sample-btn" data-cnn-cls="2">Placa RAEE (5 kg)</button>
+              </div>
+
+              <div class="ai-cnn-controls">
+                <div class="ai-quick-presets" role="group" aria-label="Condiciones rapidas de prueba optica">
+                  <button type="button" class="ai-preset-mini-btn" id="aiCnnPresetClean">Camara Limpia</button>
+                  <button type="button" class="ai-preset-mini-btn is-stress" id="aiCnnPresetStress" title="Demuestra como las reglas fijas por color fallan con polvo y oclusion mientras la CNN acierta">Probar Polvo + Oclusion</button>
+                </div>
+                <label class="ai-slider-row" for="aiCnnAngle">
+                  <span>Rotacion de la pieza: <strong id="aiCnnAngleVal">25&deg;</strong></span>
+                  <input type="range" id="aiCnnAngle" min="0" max="355" step="5" value="25">
+                </label>
+                <label class="ai-slider-row" for="aiCnnNoise">
+                  <span>Nivel de polvo / ruido optico: <strong id="aiCnnNoiseVal">8%</strong></span>
+                  <input type="range" id="aiCnnNoise" min="0" max="38" step="2" value="8">
+                </label>
+                <div class="ai-toggles-row">
+                  <label class="ai-check-label">
+                    <input type="checkbox" id="aiCnnOcclusion">
+                    <span>Oclusion parcial</span>
+                  </label>
+                  <label class="ai-check-label">
+                    <input type="checkbox" id="aiCnnSaliency" checked>
+                    <span>Ver mapa de calor (Saliencia)</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="ai-subheading-mini">2. Probabilidad asignada por la CNN</div>
+              <div class="ai-probs-list" id="aiCnnProbs"></div>
+
+              <div class="ai-verdict-Callout" id="aiCnnCompareBox">
+                Cargando inferencia convolucional...
+              </div>
+
+              <button type="button" class="ai-sync-cargo-btn" id="aiCnnSync3dBtn">
+                Enviar este Residuo al Brazo 3D
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- ETAPA 2: MACHINE LEARNING CLASICO (RANDOM FOREST + LOGISTICA) -->
+        <article class="ai-module-panel" data-ai-pane="ml" aria-labelledby="aiPanelMlTitle">
+          <div class="ai-stage-split">
+            <div class="ai-stage-visual-col">
+              <div class="ai-module-top">
+                <span class="ai-paradigm-tag tag-ml">Etapa 02 &middot; Aprendizaje Automatico Supervisado</span>
+                <span class="ai-latency-badge" id="aiMlLatency">0.5 ms</span>
+              </div>
+              <h4 class="ai-module-heading" id="aiPanelMlTitle">Prediccion Preventiva de Riesgo Operativo y Energia</h4>
+              <p class="ai-stage-lead">
+                Conociendo el peso del residuo detectado y la posicion actual de los obstaculos en la celda 3D, un ensamble <strong>Random Forest</strong> estima antes de mover los motores si la mision cumplira el margen operativo (&le; 900 posturas) y cuanta energia consumira.
+              </p>
+
+              <div class="ai-ml-gauge-wrap">
+                <canvas id="aiMlGaugeCanvas" width="280" height="132" aria-label="Velocimetro de probabilidad de maniobra segura"></canvas>
+                <div class="ai-ml-risk-pill" id="aiMlRiskBadge">Evaluando celda...</div>
+              </div>
+            </div>
+
+            <div class="ai-stage-controls-col">
+              <div class="ai-subheading-mini">Comparacion: Prediccion ML vs. Medicion Fisica 3D</div>
+              <div class="ai-ml-energy-card">
+                <div class="ai-energy-row">
+                  <span>Energia estimada por Random Forest:</span>
+                  <strong id="aiMlPredEnergy">&mdash;</strong>
+                </div>
+                <div class="ai-energy-bar-track">
+                  <div class="ai-energy-bar-fill pred" id="aiMlPredBar" style="width: 0%"></div>
+                </div>
+                <div class="ai-energy-row">
+                  <span>Energia real medida en el ciclo 3D:</span>
+                  <strong id="aiMlActualEnergy">&mdash;</strong>
+                </div>
+                <div class="ai-energy-bar-track">
+                  <div class="ai-energy-bar-fill actual" id="aiMlActualBar" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div class="ai-subheading-mini">Variables con mayor peso en la decision (Random Forest)</div>
+              <div class="ai-feature-bars" id="aiMlFeatureBars"></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- ETAPA 3: DEEP LEARNING (MLP 4 CAPAS EN C-SPACE) -->
+        <article class="ai-module-panel" data-ai-pane="dl" aria-labelledby="aiPanelDlTitle">
+          <div class="ai-stage-split">
+            <div class="ai-stage-visual-col">
+              <div class="ai-module-top">
+                <span class="ai-paradigm-tag tag-dl">Etapa 03 &middot; Aprendizaje Profundo (MLP 4 Capas)</span>
+                <span class="ai-latency-badge" id="aiDlLatency">1.2 ms</span>
+              </div>
+              <h4 class="ai-module-heading" id="aiPanelDlTitle">Controlador Neuronal de Articulaciones (20&rarr;96&rarr;96&rarr;48&rarr;8)</h4>
+              <p class="ai-stage-lead">
+                En lugar de explorar cientos de nodos en tiempo de ejecucion, esta red profunda aprendio por imitacion sobre <strong>18,000 estados optimos de A*</strong>. Recibe 20 sensores angulares y de colision local, y emite las 8 probabilidades de giro (&plusmn;5&deg;) para hombro y codo.
+              </p>
+
+              <div class="ai-dl-canvas-wrap">
+                <canvas id="aiDlNetCanvas" width="320" height="176" aria-label="Grafo en vivo de activaciones neuronales por capa"></canvas>
+              </div>
+            </div>
+
+            <div class="ai-stage-controls-col">
+              <div class="ai-subheading-mini">Probabilidad Softmax de los 8 movimientos posibles (&plusmn;5&deg;)</div>
+              <div class="ai-dl-actions-grid" id="aiDlActionsGrid"></div>
+
+              <div class="ai-subheading-mini">Rendimiento frente a Busqueda Heuristica A* en esta escena</div>
+              <div class="ai-dl-vs-box" id="aiDlVsBox">
+                Calculando comparativa Red Profunda vs. A*...
+              </div>
+
+              <button type="button" class="sv-btn-accent ai-btn-full" id="aiDlApplyBtn">
+                Guiar Brazo 3D con esta Red Profunda (DL)
+              </button>
+            </div>
+          </div>
+        </article>
       </div>
     </div>
   </div>
 
   <!-- ========================================================================
-       LABORATORIO VISUAL EN VIVO: CNN 2D + MACHINE LEARNING + DEEP LEARNING
+       APARTADO 3: RESULTADOS DE EJECUCION (METRICAS, TABLA Y GRAFICAS REALES)
        ======================================================================== -->
-  <div class="ai-lab-card" id="armAiLabCard">
-    <div class="ai-lab-header">
-      <div>
-        <span class="section-pill ai-lab-pill">Inferencia Real en Python (CNN NumPy + Scikit-Learn)</span>
-        <h2 class="ai-lab-title">Centro de Inspeccion Neuronal en Tiempo Real</h2>
-        <p class="ai-lab-subtitle">
-          Manipula las condiciones opticas de la camara o arrastra maquinas en la celda 3D para observar en vivo las activaciones convolucionales, la auditoria de riesgo ML y el grafo neuronal profundo.
+  <div id="armSecResultados" class="arm-editorial-anchor">
+    <div class="editorial-divider">
+      <h2 class="subheading-editorial">3. Resultados de Ejecucion de los Programas de IA</h2>
+      <span class="divider-line"></span>
+    </div>
+
+    <p class="arm-section-intro">
+      Los tres modelos se entrenaron y evaluaron en Python sobre particiones independientes de prueba (<code>train_arm_ai.py</code> &rarr; <code>models/arm_ai_weights.npz</code>). A continuacion se presentan los indicadores cuantitativos obtenidos y sus curvas experimentales:
+    </p>
+
+    <div class="ai-metrics-kpi-strip arm-inline-kpis" id="aiInlineKpiStrip">
+      <div class="ai-metric-kpi-card">
+        <span>1. CNN 2D (Vision Artificial)</span>
+        <strong>99.67%</strong>
+        <small>Exactitud en test (N=900) frente a 75.11% de reglas por color</small>
+      </div>
+      <div class="ai-metric-kpi-card">
+        <span>2. ML Clasificador SLA (RF)</span>
+        <strong>79.11% &middot; AUC 0.875</strong>
+        <small>Supera a Regresion Logistica (76.89%) en 900 misiones</small>
+      </div>
+      <div class="ai-metric-kpi-card">
+        <span>3. ML Regresor de Energia</span>
+        <strong>R&sup2; = 0.865</strong>
+        <small>Error medio MAE de 8.76 u. considerando masa (5 a 18 kg)</small>
+      </div>
+      <div class="ai-metric-kpi-card">
+        <span>4. Deep Learning (MLP 4 Capas)</span>
+        <strong>97.19% Top-2</strong>
+        <small>90.92% Top-1 (18,000 estados); reduce hasta 95.7% nodos vs A*</small>
+      </div>
+    </div>
+
+    <!-- Tabla comparativa con el mismo formato editorial de Busqueda y Ensayo -->
+    <div class="essay-table-container arm-results-table-wrap">
+      <div class="essay-table-title">Resumen cuantitativo de ejecucion por paradigma de Inteligencia Artificial</div>
+      <table class="essay-data-table arm-results-table">
+        <thead>
+          <tr>
+            <th scope="col">Programa ejecutado</th>
+            <th scope="col">Arquitectura y parametros</th>
+            <th scope="col">Datos de evaluacion</th>
+            <th scope="col">Resultado obtenido</th>
+            <th scope="col">Referencia comparada</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Red Convolucional (CNN 2D)</strong></td>
+            <td>2 bloques Conv 3&times;3 + MaxPool + Densa (32&times;32 RGB)</td>
+            <td>3,600 imagenes sinteticas RAEE (Test N = 900 con ruido/oclusion)</td>
+            <td><strong>99.67% exactitud</strong> (F1 macro 0.997 · ~0.8 ms)</td>
+            <td>Clasificador tradicional por umbrales RGB: <strong>75.11%</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Machine Learning Supervisado</strong></td>
+            <td>Random Forest (Clasificador SLA + Regresor de energia)</td>
+            <td>900 misiones fisicas simuladas en C-Space con 3 pesos</td>
+            <td><strong>ROC-AUC 0.875</strong> en riesgo · <strong>R&sup2; = 0.865</strong> en energia</td>
+            <td>Regresion Logistica (76.89%) y regresion lineal Ridge</td>
+          </tr>
+          <tr class="table-highlight-row">
+            <td><strong>Deep Learning (MLP Profundo)</strong></td>
+            <td>Perceptron multicapa <code>20&rarr;96&rarr;96&rarr;48&rarr;8</code> (ReLU + Softmax)</td>
+            <td>18,000 transiciones optimas extraidas de busqueda A*</td>
+            <td><strong>100% misiones resueltas</strong> (51 a 99 posturas evaluadas)</td>
+            <td>Busqueda A* (139 a 1,834 posturas) y DFS (falla en 2 de 3)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Cuatro graficas experimentales visibles directamente en la pagina -->
+    <div class="ai-metrics-charts-grid arm-inline-charts">
+      <div class="ai-chart-card">
+        <h4>Curva de Aprendizaje CNN 2D (3,600 imagenes RGB)</h4>
+        <p>Evolucion por epoca de la exactitud de validacion, entrenamiento y perdida Cross-Entropy.</p>
+        <canvas id="aiInlineChartCnnHistory" width="440" height="210"></canvas>
+      </div>
+
+      <div class="ai-chart-card">
+        <h4>Matriz de Confusion CNN vs. Reglas de Color (Test N=900)</h4>
+        <p>Desempeno frente a polvo industrial, variacion cromatica, giro de 360&deg; y oclusion parcial.</p>
+        <canvas id="aiInlineChartCnnConfusion" width="440" height="210"></canvas>
+      </div>
+
+      <div class="ai-chart-card">
+        <h4>Curva de Entrenamiento Red Profunda MLP (18,000 estados)</h4>
+        <p>Convergencia Top-1 y Top-2 aprendiendo la politica libre de colisiones en C-Space.</p>
+        <canvas id="aiInlineChartDlHistory" width="440" height="210"></canvas>
+      </div>
+
+      <div class="ai-chart-card">
+        <h4>Comparativa ML Clasico: Random Forest vs. Modelos Lineales</h4>
+        <p>Exactitud, F1-Score, ROC-AUC y ajuste R&sup2; de energia frente a Logistica y Ridge.</p>
+        <canvas id="aiInlineChartMlSummary" width="440" height="210"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       APARTADO 4: INTERPRETACION DE LOS RESULTADOS Y CONCLUSIONES
+       ======================================================================== -->
+  <div id="armSecInterpretacion" class="arm-editorial-anchor">
+    <div class="editorial-divider">
+      <h2 class="subheading-editorial">4. Interpretacion de los Resultados y Conclusiones</h2>
+      <span class="divider-line"></span>
+    </div>
+
+    <div class="ml-paradigms-grid arm-interpretation-grid">
+      <article class="ml-paradigm-card">
+        <div class="paradigm-card-top">
+          <span class="paradigm-type-pill supervised">Interpretacion 01 &middot; CNN 2D</span>
+          <span class="paradigm-math-tag">+24.56 pts vs Reglas</span>
+        </div>
+        <h3 class="paradigm-card-title">Invarianza Espacial frente al Deterioro Fisico</h3>
+        <p class="paradigm-card-summary">
+          Tal como se expuso en la seccion de <em>Machine Learning</em>, las reglas deductivas basadas en color caen a <strong>75.11%</strong> cuando el polvo o una mancha alteran el brillo de la pieza. En cambio, la CNN alcanza <strong>99.67%</strong> porque sus filtros convolucionales detectan morfologia estructural: las cuatro celdas cilindricas del modulo de litio, el marco hueco de la chatarra y el arreglo de pines en la placa RAEE.
         </p>
-      </div>
-      <div class="ai-lab-header-actions">
-        <button type="button" class="arm-btn-scan-ai" id="aiLabRunPipelineBtn">Ejecutar Pipeline Completo (CNN &rarr; ML &rarr; Brazo 3D)</button>
-        <button type="button" class="sv-btn-ghost" id="aiLabOpenMetricsBtn">Ver Curvas y Matrices</button>
-        <button type="button" class="sv-btn-ghost" id="aiLabJumpTopBtn" title="Subir a la vista 3D del brazo robotico">Subir a Celda 3D</button>
-      </div>
+      </article>
+
+      <article class="ml-paradigm-card">
+        <div class="paradigm-card-top">
+          <span class="paradigm-type-pill unsupervised">Interpretacion 02 &middot; ML Clasico</span>
+          <span class="paradigm-math-tag">R&sup2; = 0.865 &middot; AUC 0.875</span>
+        </div>
+        <h3 class="paradigm-card-title">No Linealidad entre Obstaculos, Distancia y Masa</h3>
+        <p class="paradigm-card-summary">
+          El consumo energetico y el riesgo de bloqueo en robótica no crecen de forma lineal: trasladar una bateria de <strong>18 kg</strong> a traves de un C-Space densamente obstruido multiplica el torque articular en los rodeos. Por ello, los arboles de decision de <strong>Random Forest</strong> capturan umbrales combinados que la Regresion Logistica y Ridge no logran separar con un hiperplano simple.
+        </p>
+      </article>
+
+      <article class="ml-paradigm-card">
+        <div class="paradigm-card-top">
+          <span class="paradigm-type-pill reinforcement">Interpretacion 03 &middot; DL + Busqueda</span>
+          <span class="paradigm-math-tag">51 vs 139–1,834 nodos</span>
+        </div>
+        <h3 class="paradigm-card-title">Sinergia entre Busqueda A* y Aprendizaje Profundo</h3>
+        <p class="paradigm-card-summary">
+          Los algoritmos clasicos de <em>Busqueda en Grafos</em> y el <em>Deep Learning</em> no compiten, sino que se complementan: <strong>A*</strong> aporta garantia matematica de optimalidad para generar las 18,000 demostraciones maestras, y el <strong>MLP de 4 capas</strong> comprime ese conocimiento en pesos sinapticos para decidir cada paso en <strong>~1.2 ms</strong> reduciendo hasta en <strong>95.7%</strong> los estados inspeccionados.
+        </p>
+      </article>
     </div>
 
-    <!-- Stepper en vivo de las 3 etapas del pipeline autonomo -->
-    <div class="ai-pipeline-stepper" id="aiPipelineStepper" role="status" aria-live="polite" aria-label="Estado en vivo del pipeline neuronal">
-      <div class="ai-step-item is-done" data-ai-step="cnn">
-        <span class="ai-step-num">01</span>
-        <div class="ai-step-copy">
-          <strong>Vision CNN 2D</strong>
-          <span id="aiStepCnnStatus">Clasificando residuo en banda...</span>
-        </div>
-      </div>
-      <span class="ai-step-arrow" aria-hidden="true">&rarr;</span>
-      <div class="ai-step-item is-done" data-ai-step="ml">
-        <span class="ai-step-num">02</span>
-        <div class="ai-step-copy">
-          <strong>Auditoria ML</strong>
-          <span id="aiStepMlStatus">Evaluando SLA y energia...</span>
-        </div>
-      </div>
-      <span class="ai-step-arrow" aria-hidden="true">&rarr;</span>
-      <div class="ai-step-item is-done" data-ai-step="dl">
-        <span class="ai-step-num">03</span>
-        <div class="ai-step-copy">
-          <strong>Control DL / Celda 3D</strong>
-          <span id="aiStepDlStatus">Politica neuronal lista</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="ai-lab-grid">
-      <!-- PANEL 1: RED NEURONAL CONVOLUCIONAL (CNN 2D) -->
-      <article class="ai-module-panel" aria-labelledby="aiPanelCnnTitle">
-        <div class="ai-module-top">
-          <span class="ai-paradigm-tag tag-cnn">CNN 2D &middot; Vision Artificial</span>
-          <span class="ai-latency-badge" id="aiCnnLatency">0.8 ms</span>
-        </div>
-        <h3 class="ai-module-heading" id="aiPanelCnnTitle">1. Camara Cenital y Mapas Convolucionales</h3>
-
-        <div class="ai-cnn-sample-tabs" role="group" aria-label="Muestra de residuo bajo la camara">
-          <button type="button" class="ai-sample-btn active" data-cnn-cls="0">Litio EV (18 kg)</button>
-          <button type="button" class="ai-sample-btn" data-cnn-cls="1">Chatarra (12 kg)</button>
-          <button type="button" class="ai-sample-btn" data-cnn-cls="2">Placa RAEE (5 kg)</button>
-        </div>
-
-        <div class="ai-cnn-canvases">
-          <div class="ai-canvas-box">
-            <div class="ai-canvas-caption">
-              <span>Entrada RGB 32&times;32</span>
-              <strong id="aiCnnOverlayLabel">Camara + Saliencia</strong>
-            </div>
-            <canvas id="aiCnnInputCanvas" width="160" height="160" aria-label="Captura cenital del residuo y mapa de calor de saliencia"></canvas>
-          </div>
-          <div class="ai-canvas-box">
-            <div class="ai-canvas-caption">
-              <span>Filtros Activos</span>
-              <strong>Conv1 (16&sup2;) / Conv2 (8&sup2;)</strong>
-            </div>
-            <canvas id="aiCnnMapsCanvas" width="320" height="320" aria-label="Mapas de activacion reales de las capas convolucionales"></canvas>
-          </div>
-        </div>
-
-        <div class="ai-cnn-controls">
-          <div class="ai-quick-presets" role="group" aria-label="Condiciones rapidas de prueba optica">
-            <button type="button" class="ai-preset-mini-btn" id="aiCnnPresetClean" title="Restaurar camara limpia sin oclusion">Condicion Limpia</button>
-            <button type="button" class="ai-preset-mini-btn is-stress" id="aiCnnPresetStress" title="Inyectar polvo alto y oclusion para demostrar donde fallan las reglas de color frente a la CNN">Suciedad + Oclusion</button>
-          </div>
-          <label class="ai-slider-row" for="aiCnnAngle">
-            <span>Rotacion pieza: <strong id="aiCnnAngleVal">25&deg;</strong></span>
-            <input type="range" id="aiCnnAngle" min="0" max="355" step="5" value="25">
-          </label>
-          <label class="ai-slider-row" for="aiCnnNoise">
-            <span>Ruido / polvo optico: <strong id="aiCnnNoiseVal">8%</strong></span>
-            <input type="range" id="aiCnnNoise" min="0" max="38" step="2" value="8">
-          </label>
-          <div class="ai-toggles-row">
-            <label class="ai-check-label">
-              <input type="checkbox" id="aiCnnOcclusion">
-              <span>Oclusion parcial</span>
-            </label>
-            <label class="ai-check-label">
-              <input type="checkbox" id="aiCnnSaliency" checked>
-              <span>Mapa Saliencia</span>
-            </label>
-          </div>
-        </div>
-
-        <div class="ai-probs-list" id="aiCnnProbs"></div>
-
-        <button type="button" class="ai-sync-cargo-btn" id="aiCnnSync3dBtn">
-          Cargar Residuo Detectado en Celda 3D
-        </button>
-
-        <div class="ai-verdict-Callout" id="aiCnnCompareBox">
-          Cargando inferencia convolucional...
-        </div>
-      </article>
-
-      <!-- PANEL 2: APRENDIZAJE AUTOMATICO CLASICO (RANDOM FOREST + LOGISTICA) -->
-      <article class="ai-module-panel" aria-labelledby="aiPanelMlTitle">
-        <div class="ai-module-top">
-          <span class="ai-paradigm-tag tag-ml">Machine Learning &middot; Tabular</span>
-          <span class="ai-latency-badge" id="aiMlLatency">0.5 ms</span>
-        </div>
-        <h3 class="ai-module-heading" id="aiPanelMlTitle">2. Auditoria de Riesgo SLA y Energia</h3>
-
-        <div class="ai-ml-gauge-wrap">
-          <canvas id="aiMlGaugeCanvas" width="280" height="132" aria-label="Velocimetro de probabilidad de maniobra segura"></canvas>
-          <div class="ai-ml-risk-pill" id="aiMlRiskBadge">Evaluando celda...</div>
-        </div>
-
-        <div class="ai-ml-energy-card">
-          <div class="ai-energy-row">
-            <span>Energia predicha (Random Forest):</span>
-            <strong id="aiMlPredEnergy">&mdash;</strong>
-          </div>
-          <div class="ai-energy-bar-track">
-            <div class="ai-energy-bar-fill pred" id="aiMlPredBar" style="width: 0%"></div>
-          </div>
-          <div class="ai-energy-row">
-            <span>Energia real medida en celda 3D:</span>
-            <strong id="aiMlActualEnergy">&mdash;</strong>
-          </div>
-          <div class="ai-energy-bar-track">
-            <div class="ai-energy-bar-fill actual" id="aiMlActualBar" style="width: 0%"></div>
-          </div>
-        </div>
-
-        <div class="ai-subheading-mini">Importancia de Variables (Random Forest en escena activa)</div>
-        <div class="ai-feature-bars" id="aiMlFeatureBars"></div>
-      </article>
-
-      <!-- PANEL 3: APRENDIZAJE PROFUNDO (MLP 4 CAPAS EN C-SPACE) -->
-      <article class="ai-module-panel" aria-labelledby="aiPanelDlTitle">
-        <div class="ai-module-top">
-          <span class="ai-paradigm-tag tag-dl">Deep Learning &middot; MLP 4 Capas</span>
-          <span class="ai-latency-badge" id="aiDlLatency">1.2 ms</span>
-        </div>
-        <h3 class="ai-module-heading" id="aiPanelDlTitle">3. Politica Neuronal Profunda (20&rarr;96&rarr;96&rarr;48&rarr;8)</h3>
-
-        <div class="ai-dl-canvas-wrap">
-          <canvas id="aiDlNetCanvas" width="320" height="176" aria-label="Grafo en vivo de activaciones neuronales por capa"></canvas>
-        </div>
-
-        <div class="ai-subheading-mini">Distribucion Softmax sobre las 8 Acciones Angulares (&plusmn;5&deg;)</div>
-        <div class="ai-dl-actions-grid" id="aiDlActionsGrid"></div>
-
-        <div class="ai-dl-vs-box" id="aiDlVsBox">
-          Calculando comparativa Red Profunda vs. A*...
-        </div>
-
-        <button type="button" class="sv-btn-accent ai-btn-full" id="aiDlApplyBtn">
-          Mover Brazo 3D con Red Profunda (DL)
-        </button>
-      </article>
+    <div class="search-references-card arm-conclusions-card" id="armSecConclusiones">
+      <span class="section-pill">Sintesis Final del Proyecto</span>
+      <h3 class="arm-conclusions-title">Conclusiones Generales</h3>
+      <ul class="arm-conclusions-list">
+        <li>
+          <strong>Pertinencia e impacto social directo:</strong> La integracion de vision convolucional, aprendizaje automatico supervisado y control profundo permite automatizar el triaje primario de residuos electronicos peligrosos (RAEE), retirando al trabajador humano del contacto directo con celdas de litio inestables, bordes cortantes y compuestos toxicos.
+        </li>
+        <li>
+          <strong>Coherencia integral con los fundamentos de IA:</strong> El sistema demuestra en un mismo flujo ejecutable la transicion historica y conceptual del compendio: desde la busqueda ciega e informada en grafos (<code>BFS</code>, <code>DFS</code>, <code>UCS</code>, <code>Voraz</code>, <code>A*</code>), pasando por modelos tabulares inductivos (<code>Random Forest</code>, <code>Logistica</code>), hasta arquitecturas neuronales profundas y convolucionales.
+        </li>
+        <li>
+          <strong>Eficiencia computacional y trazabilidad responsable:</strong> Al ejecutar inferencia matricial ligera en Python (<code>&lt; 2 ms</code> por consulta y <code>315 KB</code> de pesos entrenados) respaldada por registro auditable en SQLite, se comprueba que es viable desplegar soluciones de IA industrial transparentes, reproducibles y sostenibles sin depender de hardware costoso, alineandose con los principios eticos desarrollados en el ensayo del compendio.
+        </li>
+      </ul>
     </div>
   </div>
 </section>
@@ -380,7 +618,7 @@
 
     <div class="arm-compare-body" id="armCompareBody">
       <p class="sv-pane-intro">
-        Resultado de ejecutar toda la mision con las 5 busquedas en grafos y el controlador de Aprendizaje Profundo (haz clic en cualquier tarjeta para probarla en 3D):
+        Resultado de ejecutar toda la mision con las 5 busquedas en grafos y el controlador de Aprendizaje Profundo (haz clic en cualquier tarjeta para aplicarla en 3D):
       </p>
 
       <div class="arm-compare-cards" id="armCompareCards"></div>
@@ -403,7 +641,6 @@
       </div>
     </div>
 
-    <!-- Pestanas limpias dentro del modal -->
     <div class="modal-tabs sv-modal-tabs arm-log-tabs" role="tablist">
       <button type="button" class="modal-tab-item active" data-arm-tab="rag" role="tab" aria-selected="true">1. Consultor RAG</button>
       <button type="button" class="modal-tab-item" data-arm-tab="history" role="tab" aria-selected="false">2. Bitacora SQL</button>
@@ -411,7 +648,6 @@
       <button type="button" class="modal-tab-item" data-arm-tab="memory" role="tab" aria-selected="false">4. Memoria de Rutas</button>
     </div>
 
-    <!-- Pestana 1: Consultor Mini-RAG -->
     <div class="arm-log-pane active" data-arm-pane="rag" role="tabpanel">
       <p class="sv-pane-intro">
         Pregunta en lenguaje natural sobre las corridas y residuos registrados en SQLite. Python busca los registros mas relevantes y sintetiza la respuesta.
@@ -426,7 +662,7 @@
       </div>
 
       <form class="arm-rag-form" id="armRagForm">
-        <input type="text" class="arm-rag-input" id="armRagInput" placeholder="Ej. ¿Que estrategia fue mejor en Pick & Place?" aria-label="Pregunta sobre el historial del robot">
+        <input type="text" class="arm-rag-input" id="armRagInput" placeholder="Ej. ¿Que estrategia fue mejor al confinar litio?" aria-label="Pregunta sobre el historial del robot">
         <button type="submit" class="arm-play-btn" id="armRagSubmit">Consultar</button>
       </form>
 
@@ -439,7 +675,6 @@
       </div>
     </div>
 
-    <!-- Pestana 2: Bitacora SQL con filtros y scroll -->
     <div class="arm-log-pane" data-arm-pane="history" role="tabpanel" hidden>
       <div class="arm-log-kpis">
         <div class="arm-log-kpi">
@@ -472,7 +707,6 @@
       <div class="arm-modal-scroll arm-runs-list" id="armRunsList"></div>
     </div>
 
-    <!-- Pestana 3: Registro SQL de Carga Transportada (arm_cargo_ledger) -->
     <div class="arm-log-pane" data-arm-pane="cargo" role="tabpanel" hidden>
       <div class="arm-log-kpis">
         <div class="arm-log-kpi">
@@ -500,7 +734,6 @@
       <div class="arm-modal-scroll arm-cargo-list" id="armCargoList"></div>
     </div>
 
-    <!-- Pestana 4: Memoria de Rutas (CBR en SQL) -->
     <div class="arm-log-pane" data-arm-pane="memory" role="tabpanel" hidden>
       <div class="arm-memory-banner">
         <label class="arm-memory-switch">
@@ -519,12 +752,12 @@
   </div>
 </div>
 
-<!-- Modal Dedicado: Resultados de Ejecucion, Curvas de Entrenamiento y Matrices de Confusion -->
+<!-- Modal Dedicado de Respaldo: Curvas de Entrenamiento y Matrices de Confusion -->
 <div class="modal-backdrop" id="armAiMetricsModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="armAiMetricsTitle">
   <div class="modal-window sv-compact-modal ai-metrics-modal">
     <div class="sv-modal-top">
       <div>
-        <span class="category-badge">Resultados de Ejecucion &bull; PyTorch + Scikit-Learn</span>
+        <span class="category-badge">Resultados de Ejecucion &bull; CNN NumPy + Scikit-Learn</span>
         <h3 class="sv-modal-heading" id="armAiMetricsTitle">Validacion Experimental: CNN, Machine Learning y Deep Learning</h3>
       </div>
       <div class="arm-modal-head-actions">

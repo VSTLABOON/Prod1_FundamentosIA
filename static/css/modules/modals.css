@@ -1,8 +1,7 @@
 /* ==========================================================================
    BLOQUEO GLOBAL DE SCROLL AL ABRIR MODALES (SIN SALTO DE LAYOUT)
    ========================================================================== */
-html.arm-modal-lock,
-body.arm-modal-lock {
+html.arm-modal-lock {
   overflow: hidden !important;
   overscroll-behavior: none;
 }

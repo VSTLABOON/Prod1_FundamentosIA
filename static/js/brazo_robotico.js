@@ -1312,7 +1312,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       // Etiqueta flotante 3D por encima del brazo para no tapar la pieza ni los eslabones
-      const badgeTxt = wp.action === "pick" ? "ORIGEN" : wp.action === "place" ? "DESTINO" : "SOLDAR";
+      const badgeTxt = wp.action === "pick" ? "ORIGEN" : wp.action === "place" ? "DESTINO" : "LIMPIEZA";
       const badgeColor = wp.action === "pick" ? "rgba(2, 132, 199, 0.90)" : wp.action === "place" ? "rgba(126, 34, 206, 0.90)" : "rgba(220, 38, 38, 0.90)";
       const badgeSprite = createStationBadgeSprite(badgeTxt, badgeColor);
       badgeSprite.position.set(0, 1.56, 0);
@@ -2087,6 +2087,16 @@ document.addEventListener("DOMContentLoaded", () => {
     drawCspace(st, expCount, activePathIdx, state.liveDeg);
   }
 
+  function bring3dStageIntoViewOnMobile() {
+    if (window.innerWidth >= 980) return;
+    const stageEl = card.querySelector(".arm-dual-stage");
+    if (!stageEl || typeof window.scrollPageToElement !== "function") return;
+    const rect = stageEl.getBoundingClientRect();
+    if (rect.top > window.innerHeight * 0.65 || rect.bottom < 120) {
+      window.scrollPageToElement(stageEl, true);
+    }
+  }
+
   function selectAlgorithm(algoId, solveNow = true) {
     if (!algoId) return;
     state.algorithm = algoId;
@@ -2128,6 +2138,7 @@ document.addEventListener("DOMContentLoaded", () => {
       } else {
         runPythonSequence();
       }
+      bring3dStageIntoViewOnMobile();
     });
 
     el.btnPlayPause.addEventListener("click", () => {
@@ -2149,6 +2160,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     el.btnReset.addEventListener("click", () => {
       loadTask(state.activeTaskId, true);
+      bring3dStageIntoViewOnMobile();
     });
 
     if (el.cargoSelect) {
@@ -2706,6 +2718,7 @@ document.addEventListener("DOMContentLoaded", () => {
           const picked = btn.dataset.pickAlgo;
           closeCompareModal(false);
           selectAlgorithm(picked, true);
+          bring3dStageIntoViewOnMobile();
         });
       });
 
@@ -2984,6 +2997,7 @@ document.addEventListener("DOMContentLoaded", () => {
     refreshCarriedCargoMesh();
     rebuildThreeObstaclesAndWaypoints();
     runPythonSequence();
+    bring3dStageIntoViewOnMobile();
   }
 
   async function runRagQuery(question) {

@@ -327,16 +327,16 @@ class TestFlaskArmEndpoints(unittest.TestCase):
             last_f = payload["stages"][0]["path_frames"][-1]
             pickup_deg = [last_f["deg1"], last_f["deg2"]]
 
-        # Recalculo a medio ciclo (ya habia recogido la pieza en Banda y solo falta Prensa)
+        # Recalculo a medio ciclo (ya habia recogido el residuo en Banda y solo falta Tolva)
         place_wp = robot_arm_search.TASK_PRESETS["pick_and_place"]["waypoints"][1]
         mid_resp = self.client.post(
             "/api/arm/solve-sequence",
             json={
                 "task_id": "pick_and_place",
-                "task_name": "Pick & Place",
+                "task_name": "1. Confinar Litio",
                 "algorithm": "astar",
                 "cargo_id": "door_panel",
-                "origin_station": "Tomar pieza en Banda",
+                "origin_station": "Tomar residuo en Banda",
                 "start_deg": pickup_deg,
                 "waypoints": [place_wp],
                 "had_unexpected": True,
@@ -348,8 +348,8 @@ class TestFlaskArmEndpoints(unittest.TestCase):
         mid_data = mid_resp.get_json()["data"]
         self.assertTrue(mid_data["found"])
         self.assertTrue(mid_data["cargo"]["delivered"])
-        self.assertEqual(mid_data["cargo"]["origin_station"], "Tomar pieza en Banda")
-        self.assertEqual(mid_data["cargo"]["destination_station"], "Colocar en Prensa")
+        self.assertEqual(mid_data["cargo"]["origin_station"], "Tomar residuo en Banda")
+        self.assertEqual(mid_data["cargo"]["destination_station"], "Depositar en Tolva Ignifuga")
 
         hist = self.client.get("/api/arm/history?filter=all")
         self.assertEqual(hist.status_code, 200)
@@ -358,8 +358,8 @@ class TestFlaskArmEndpoints(unittest.TestCase):
         self.assertEqual(hdata["kpis"]["total_deliveries"], 4)
         self.assertAlmostEqual(hdata["kpis"]["total_kg_delivered"], 47.0, places=1)
         self.assertEqual(len(hdata["cargo_ledger"]), 4)
-        self.assertEqual(hdata["cargo_ledger"][0]["origin_station"], "Tomar pieza en Banda")
-        self.assertEqual(hdata["cargo_ledger"][0]["destination_station"], "Colocar en Prensa")
+        self.assertEqual(hdata["cargo_ledger"][0]["origin_station"], "Tomar residuo en Banda")
+        self.assertEqual(hdata["cargo_ledger"][0]["destination_station"], "Depositar en Tolva Ignifuga")
 
         clr = self.client.delete("/api/arm/history?scope=all")
         self.assertEqual(clr.status_code, 200)

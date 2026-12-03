@@ -9,20 +9,30 @@
   left: 0;
   right: 0;
   min-height: 60px;
+  border-bottom: 1px solid var(--rule);
+  z-index: 900;
+  transition: border-color var(--transition-speed) ease;
+}
+
+/* El blur va en ::before para NO convertir <nav> en containing block de position: fixed en movil */
+.top-nav-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
   background: rgba(237, 239, 234, 0.95);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--rule);
-  z-index: 900;
-  transition: background var(--transition-speed) ease, border-color var(--transition-speed) ease;
+  z-index: -1;
+  pointer-events: none;
+  transition: background var(--transition-speed) ease;
 }
 
-:root[data-theme="dark"] .top-nav-bar {
+:root[data-theme="dark"] .top-nav-bar::before {
   background: rgba(20, 27, 34, 0.95);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .top-nav-bar {
+  :root:not([data-theme="light"]) .top-nav-bar::before {
     background: rgba(20, 27, 34, 0.95);
   }
 }

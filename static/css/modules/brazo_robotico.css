@@ -1365,7 +1365,7 @@
   }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 340px) {
   .arm-algo-bar {
     grid-template-columns: 1fr;
   }
@@ -1374,6 +1374,15 @@
   }
   .arm-actions {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 420px) {
+  .arm-actions button {
+    font-size: 0.74rem;
+    padding: 7px 8px;
+    white-space: normal;
+    line-height: 1.25;
   }
   .arm-3d-wrap {
     height: 255px;

@@ -16,9 +16,13 @@ document.addEventListener("DOMContentLoaded", () => {
     btnJumpLab: document.getElementById("armBtnJumpLab"),
     btnTopMetrics: document.getElementById("armBtnAiMetrics"),
     btnLabPipeline: document.getElementById("aiLabRunPipelineBtn"),
+    btnToggleAll: document.getElementById("aiLabToggleAllBtn"),
     btnLabMetrics: document.getElementById("aiLabOpenMetricsBtn"),
     btnJumpTop: document.getElementById("aiLabJumpTopBtn"),
     scanHud: document.getElementById("armCnnScanHud"),
+    panelsGrid: document.getElementById("aiLabPanelsGrid"),
+    stagePanes: labCard.querySelectorAll("[data-ai-pane]"),
+    rubricJumpBtns: document.querySelectorAll("#sectionBrazo [data-arm-jump]"),
 
     // CNN
     sampleBtns: labCard.querySelectorAll("[data-cnn-cls]"),
@@ -60,6 +64,13 @@ document.addEventListener("DOMContentLoaded", () => {
     stepCnnText: document.getElementById("aiStepCnnStatus"),
     stepMlText: document.getElementById("aiStepMlStatus"),
     stepDlText: document.getElementById("aiStepDlStatus"),
+
+    // Graficas inline en la seccion 3 (Resultados de Ejecucion)
+    inlineKpiStrip: document.getElementById("aiInlineKpiStrip"),
+    inlineChartCnnHistory: document.getElementById("aiInlineChartCnnHistory"),
+    inlineChartCnnConfusion: document.getElementById("aiInlineChartCnnConfusion"),
+    inlineChartDlHistory: document.getElementById("aiInlineChartDlHistory"),
+    inlineChartMlSummary: document.getElementById("aiInlineChartMlSummary"),
 
     // Modal Metricas
     metricsModal: document.getElementById("armAiMetricsModal"),
@@ -116,6 +127,26 @@ document.addEventListener("DOMContentLoaded", () => {
     return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
   }
 
+  function selectInspectorStage(stepKey) {
+    if (ui.stepper) {
+      ui.stepper.querySelectorAll("[data-ai-step]").forEach((btn) => {
+        const active = btn.getAttribute("data-ai-step") === stepKey;
+        btn.classList.toggle("is-selected", active);
+        btn.setAttribute("aria-selected", String(active));
+      });
+    }
+    ui.stagePanes.forEach((pane) => {
+      pane.classList.toggle("is-stage-visible", pane.getAttribute("data-ai-pane") === stepKey);
+    });
+    if (stepKey === "cnn" && aiState.lastVision) {
+      drawCnnVisionCanvases(aiState.lastVision);
+    } else if (stepKey === "ml" && aiState.lastAudit && aiState.lastAudit.ml_audit) {
+      drawMlGauge(aiState.lastAudit.ml_audit.rf_safe_probability, aiState.lastAudit.ml_audit.lr_safe_probability);
+    } else if (stepKey === "dl" && aiState.lastAudit && aiState.lastAudit.dl_controller) {
+      drawDlNetworkGraph(aiState.lastAudit.dl_controller);
+    }
+  }
+
   function setStepperStage(stepKey, mode, text) {
     if (ui.stepper) {
       const item = ui.stepper.querySelector(`[data-ai-step="${stepKey}"]`);
@@ -141,10 +172,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function scrollToElementSafe(targetEl) {
     if (!targetEl) return;
+    if (typeof window.scrollPageToElement === "function") {
+      window.scrollPageToElement(targetEl, true);
+      return;
+    }
     const topNav = document.getElementById("topNavBar");
     const navH = topNav ? Math.ceil(topNav.getBoundingClientRect().height) : 64;
-    const y = Math.max(0, Math.round(window.scrollY + targetEl.getBoundingClientRect().top - navH - 14));
+    const curY = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+    const y = Math.max(0, Math.round(curY + targetEl.getBoundingClientRect().top - navH - 14));
     window.scrollTo({ top: y, behavior: "smooth" });
+  }
+
+  function scrollToArmStage() {
+    // En movil/tablet (< 980px), aterrizar directamente en la escena 3D en vez de quedar arriba en los botones
+    const dualStage = document.querySelector("#robotArmCard .arm-dual-stage");
+    const armCard = document.getElementById("robotArmCard");
+    const target = (window.innerWidth < 980 && dualStage) ? dualStage : armCard;
+    scrollToElementSafe(target);
   }
 
   function activationColor(val) {
@@ -924,6 +968,50 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  async function loadAndRenderInlineMetrics() {
+    if (!aiState.metricsCache) {
+      try {
+        const resp = await fetch("/api/arm/ai/metrics");
+        const json = await resp.json();
+        if (json.status === "success") aiState.metricsCache = json.data;
+      } catch (err) {
+        return;
+      }
+    }
+    const m = aiState.metricsCache;
+    if (!m || !m.trained) return;
+
+    if (ui.inlineKpiStrip) {
+      ui.inlineKpiStrip.innerHTML = `
+        <div class="ai-metric-kpi-card">
+          <span>1. CNN 2D (Vision Artificial)</span>
+          <strong>${(m.cnn.test_accuracy * 100).toFixed(2)}%</strong>
+          <small>Exactitud en test (N=${m.cnn.test_samples}) vs ${(m.cnn.rule_baseline_accuracy * 100).toFixed(1)}% reglas color</small>
+        </div>
+        <div class="ai-metric-kpi-card">
+          <span>2. ML Clasificador SLA (RF)</span>
+          <strong>${(m.ml.random_forest_classifier.accuracy * 100).toFixed(2)}%</strong>
+          <small>ROC-AUC ${m.ml.random_forest_classifier.roc_auc.toFixed(3)} · N=${m.ml.dataset_total} misiones</small>
+        </div>
+        <div class="ai-metric-kpi-card">
+          <span>3. ML Regresor de Energia</span>
+          <strong>R² = ${m.ml.random_forest_energy_regressor.r2.toFixed(3)}</strong>
+          <small>Error medio MAE ${m.ml.random_forest_energy_regressor.mae} u. con masa fisica (5 a 18 kg)</small>
+        </div>
+        <div class="ai-metric-kpi-card">
+          <span>4. Deep Learning (MLP 4 Capas)</span>
+          <strong>${(m.dl.test_top2_accuracy * 100).toFixed(1)}% Top-2</strong>
+          <small>Top-1 ${(m.dl.test_top1_accuracy * 100).toFixed(1)}% · ${m.dl.dataset_transitions.toLocaleString()} estados optimos</small>
+        </div>
+      `;
+    }
+
+    drawEpochDualChart(ui.inlineChartCnnHistory, m.cnn.history, "val_acc", "train_acc", "#2F6F63", "#38bdf8");
+    drawConfusionHeatmap(ui.inlineChartCnnConfusion, m.cnn);
+    drawEpochDualChart(ui.inlineChartDlHistory, m.dl.history, "val_acc", "val_top2_acc", "#6366f1", "#10b981");
+    drawMlComparisonChart(ui.inlineChartMlSummary, m.ml);
+  }
+
   async function openMetricsModal() {
     if (!ui.metricsModal) return;
     ["armCompareModal", "armLogModal"].forEach((id) => {
@@ -1008,6 +1096,49 @@ document.addEventListener("DOMContentLoaded", () => {
   // =========================================================================
   // ENLACE DE CONTROLES INTERACTIVOS Y ATAJOS DE USABILIDAD
   // =========================================================================
+  ui.rubricJumpBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetId = btn.getAttribute("data-arm-jump");
+      const targetEl = targetId ? document.getElementById(targetId) : null;
+      if (targetEl) scrollToElementSafe(targetEl);
+    });
+  });
+
+  if (ui.stepper) {
+    ui.stepper.querySelectorAll("[data-ai-step]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-ai-step");
+        if (!key) return;
+        if (ui.panelsGrid && !ui.panelsGrid.classList.contains("is-tabbed-mode")) {
+          ui.panelsGrid.classList.add("is-tabbed-mode");
+          if (ui.btnToggleAll) {
+            ui.btnToggleAll.setAttribute("aria-pressed", "false");
+            ui.btnToggleAll.textContent = "Ver las 3 etapas juntas";
+          }
+        }
+        selectInspectorStage(key);
+      });
+    });
+  }
+
+  if (ui.btnToggleAll && ui.panelsGrid) {
+    ui.btnToggleAll.addEventListener("click", () => {
+      const nowTabbed = ui.panelsGrid.classList.toggle("is-tabbed-mode");
+      const showingAll = !nowTabbed;
+      ui.btnToggleAll.setAttribute("aria-pressed", String(showingAll));
+      ui.btnToggleAll.textContent = showingAll ? "Ver etapa por etapa" : "Ver las 3 etapas juntas";
+      if (showingAll) {
+        if (aiState.lastVision) drawCnnVisionCanvases(aiState.lastVision);
+        if (aiState.lastAudit && aiState.lastAudit.ml_audit) {
+          drawMlGauge(aiState.lastAudit.ml_audit.rf_safe_probability, aiState.lastAudit.ml_audit.lr_safe_probability);
+        }
+        if (aiState.lastAudit && aiState.lastAudit.dl_controller) {
+          drawDlNetworkGraph(aiState.lastAudit.dl_controller);
+        }
+      }
+    });
+  }
+
   ui.sampleBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       aiState.classIndex = parseInt(btn.dataset.cnnCls, 10) || 0;
@@ -1044,7 +1175,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const cargoName = (aiState.lastVision && aiState.lastVision.predicted_name) || "Residuo detectado";
       if (window.ArmTwinBridge) {
         window.ArmTwinBridge.applyDetectedCargoAndRun(cargoId, null);
-        scrollToElementSafe(document.getElementById("robotArmCard"));
+        scrollToArmStage();
         flashArmCardFeedback();
         if (window.showAppToast) {
           window.showAppToast(`Residuo sincronizado: ${cargoName} cargado en Celda 3D.`);
@@ -1068,10 +1199,17 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  if (ui.btnTopScan) ui.btnTopScan.addEventListener("click", executeFullAiScanAndMove);
+  if (ui.btnTopScan) {
+    ui.btnTopScan.addEventListener("click", () => {
+      if (window.innerWidth < 980) {
+        scrollToArmStage();
+      }
+      executeFullAiScanAndMove();
+    });
+  }
   if (ui.btnLabPipeline) {
     ui.btnLabPipeline.addEventListener("click", () => {
-      scrollToElementSafe(document.getElementById("robotArmCard"));
+      scrollToArmStage();
       executeFullAiScanAndMove();
     });
   }
@@ -1080,14 +1218,14 @@ document.addEventListener("DOMContentLoaded", () => {
     ui.btnJumpLab.addEventListener("click", () => scrollToElementSafe(labCard));
   }
   if (ui.btnJumpTop) {
-    ui.btnJumpTop.addEventListener("click", () => scrollToElementSafe(document.getElementById("robotArmCard")));
+    ui.btnJumpTop.addEventListener("click", () => scrollToArmStage());
   }
 
   if (ui.dlApplyBtn) {
     ui.dlApplyBtn.addEventListener("click", () => {
       if (window.ArmTwinBridge) {
         window.ArmTwinBridge.runWithAlgorithm("dl_net");
-        scrollToElementSafe(document.getElementById("robotArmCard"));
+        scrollToArmStage();
         flashArmCardFeedback();
         if (window.showAppToast) {
           window.showAppToast("Controlador Red Profunda (MLP 4 capas) activado en Celda 3D.");
@@ -1136,6 +1274,9 @@ document.addEventListener("DOMContentLoaded", () => {
         if (aiState.lastAudit) {
           renderMlPanel(aiState.lastAudit.ml_audit, aiState.lastArmEnergy, aiState.lastArmFound !== false);
         }
+        if (aiState.metricsCache) {
+          loadAndRenderInlineMetrics();
+        }
         if (ui.metricsModal && ui.metricsModal.classList.contains("open") && aiState.metricsCache) {
           openMetricsModal();
         }
@@ -1146,5 +1287,6 @@ document.addEventListener("DOMContentLoaded", () => {
   setTimeout(() => {
     requestCnnVision();
     refreshSceneAudit();
+    loadAndRenderInlineMetrics();
   }, 120);
 });

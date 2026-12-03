@@ -779,11 +779,14 @@ def query_arm_rag(question: str) -> Dict[str, Any]:
     scoped_rows = all_rows
     scoped_name = ""
     for kw, tid, label in (
-        ("pick", "pick_and_place", "Pick & Place"),
-        ("banda", "pick_and_place", "Pick & Place"),
-        ("soldar", "multi_weld", "Soldar Puerta"),
-        ("puerta", "multi_weld", "Soldar Puerta"),
-        ("pasillo", "narrow_corridor", "Pasillo Estrecho"),
+        ("pick", "pick_and_place", "1. Confinar Litio"),
+        ("litio", "pick_and_place", "1. Confinar Litio"),
+        ("banda", "pick_and_place", "1. Confinar Litio"),
+        ("descontamin", "multi_weld", "2. Descontaminar (3 pts)"),
+        ("chatarra", "multi_weld", "2. Descontaminar (3 pts)"),
+        ("soldar", "multi_weld", "2. Descontaminar (3 pts)"),
+        ("pasillo", "narrow_corridor", "3. Pasillo RAEE"),
+        ("placa", "narrow_corridor", "3. Pasillo RAEE"),
     ):
         if kw in q_norm:
             matched = [r for r in all_rows if r["task_id"] == tid]
