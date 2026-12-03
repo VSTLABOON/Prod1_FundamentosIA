@@ -680,6 +680,43 @@
   color: var(--crimson);
 }
 
+/* Etapa transmitiendo telemetria en tiempo real (arrastre o movimiento del brazo) */
+.ai-step-item.is-live {
+  position: relative;
+}
+
+.ai-step-item.is-live .ai-step-num {
+  animation: aiStepLivePulse 1s ease-in-out infinite;
+}
+
+.ai-step-item.is-live .ai-step-copy span {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-step-item.is-live::after {
+  content: "EN VIVO";
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--teal);
+}
+
+@keyframes aiStepLivePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(47, 111, 99, 0.45); }
+  50% { box-shadow: 0 0 0 5px rgba(47, 111, 99, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-step-item.is-live .ai-step-num {
+    animation: none;
+  }
+}
+
 .ai-lab-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

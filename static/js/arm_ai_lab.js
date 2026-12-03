@@ -1452,6 +1452,75 @@ document.addEventListener("DOMContentLoaded", () => {
     refreshSceneAudit(detail);
   });
 
+  // =========================================================================
+  // STEPPER EN TIEMPO REAL: ARRASTRE (ML/DL RECALCULAN) Y MOVIMIENTO (PASO A PASO)
+  // =========================================================================
+  function setStepLive(stepKey, on) {
+    if (!ui.stepper) return;
+    const item = ui.stepper.querySelector(`[data-ai-step="${stepKey}"]`);
+    if (item) item.classList.toggle("is-live", Boolean(on));
+  }
+
+  window.addEventListener("armScenePreview", (e) => {
+    const detail = e.detail || {};
+    setStepLive("ml", true);
+    setStepLive("dl", true);
+    if (ui.stepMlText) ui.stepMlText.textContent = "Recalculando riesgo en vivo...";
+    if (ui.stepDlText) ui.stepDlText.textContent = "Red MLP reevaluando celda...";
+    refreshSceneAudit(detail).finally(() => {
+      setStepLive("ml", false);
+      setStepLive("dl", false);
+    });
+  });
+
+  window.addEventListener("armMotionLive", (e) => {
+    const d = e.detail || {};
+    const isDl = d.algorithm === "dl_net";
+    const ctrlName = isDl ? "MLP" : "Busqueda";
+    const ml = aiState.lastAudit && aiState.lastAudit.ml_audit;
+    const predE = ml ? Number(ml.predicted_total_energy || 0) : 0;
+
+    if (d.phase === "exploring") {
+      setStepLive("dl", true);
+      setStepLive("ml", false);
+      if (ui.stepDlText) {
+        ui.stepDlText.textContent =
+          `${ctrlName} evaluando ${d.explored}/${d.totalExp} posturas · Etapa ${d.stageIdx + 1}/${d.totalStages}`;
+      }
+    } else if (d.phase === "moving") {
+      setStepLive("dl", true);
+      setStepLive("ml", true);
+      if (ui.stepDlText) {
+        ui.stepDlText.textContent =
+          `${ctrlName}: ${d.action} · Paso ${d.step}/${d.totalSteps} (${d.deg[0]}°, ${d.deg[1]}°)`;
+      }
+      if (ui.stepMlText) {
+        ui.stepMlText.textContent = predE > 0
+          ? `Energia ${d.liveEnergy.toFixed(1)} / ${predE.toFixed(0)} u. predichas${d.carrying ? ` · ${d.weightKg} kg` : ""}`
+          : `Energia ${d.liveEnergy.toFixed(1)} u.${d.carrying ? ` · ${d.weightKg} kg` : ""}`;
+      }
+      if (ui.mlActualEnergy && ui.mlActualBar) {
+        const maxRef = Math.max(predE, Number(d.totalEnergy || 0), 120);
+        ui.mlActualBar.classList.remove("is-failed");
+        ui.mlActualEnergy.textContent = `${d.liveEnergy.toFixed(1)} u. (en movimiento)`;
+        ui.mlActualBar.style.width = `${Math.min(100, Math.round((d.liveEnergy / maxRef) * 100))}%`;
+      }
+    } else if (d.phase === "done" || d.phase === "failed") {
+      setStepLive("dl", false);
+      setStepLive("ml", false);
+      if (aiState.lastAudit) {
+        if (d.phase === "done" && d.liveEnergy) {
+          aiState.lastArmEnergy = d.liveEnergy;
+          aiState.lastArmFound = true;
+        } else if (d.phase === "failed") {
+          aiState.lastArmFound = false;
+        }
+        renderMlPanel(aiState.lastAudit.ml_audit, aiState.lastArmEnergy, aiState.lastArmFound !== false);
+        renderDlPanel(aiState.lastAudit.dl_controller);
+      }
+    }
+  });
+
   const themeBtn = document.getElementById("btnThemeToggle");
   if (themeBtn) {
     themeBtn.addEventListener("click", () => {

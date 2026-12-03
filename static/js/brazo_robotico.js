@@ -2037,6 +2037,49 @@ document.addEventListener("DOMContentLoaded", () => {
     syncPlayButton();
   }
 
+  // =========================================================================
+  // TELEMETRIA EN TIEMPO REAL HACIA EL STEPPER IA (MOVIMIENTO + ARRASTRE)
+  // =========================================================================
+  let lastLiveEmitAt = 0;
+  let livePreviewTimer = null;
+
+  function emitLiveMotion(detail, force = false) {
+    const nowMs = performance.now();
+    if (!force && nowMs - lastLiveEmitAt < 110) return;
+    lastLiveEmitAt = nowMs;
+    window.dispatchEvent(new CustomEvent("armMotionLive", { detail }));
+  }
+
+  function scheduleLiveScenePreview() {
+    if (livePreviewTimer) return;
+    livePreviewTimer = setTimeout(() => {
+      livePreviewTimer = null;
+      window.dispatchEvent(new CustomEvent("armScenePreview", {
+        detail: {
+          startDeg: [...state.startDeg],
+          waypoints: state.waypoints.map((w) => ({ ...w })),
+          obstacles: getActiveObstaclesList(),
+          cargoId: state.cargoId,
+          unexpectedActive: state.unexpectedActive
+        }
+      }));
+    }, 280);
+  }
+
+  function actionLabelBetweenFrames(f0, f1) {
+    const n = (state.meta && state.meta.grid_n) || 72;
+    const circ = (a, b) => {
+      const d = (((b - a) % n) + n) % n;
+      return d === 0 ? 0 : (d <= n / 2 ? 1 : -1);
+    };
+    const s1 = circ(f0.i1, f1.i1);
+    const s2 = circ(f0.i2, f1.i2);
+    if (s1 && s2) return `Diag (${s1 > 0 ? "+" : "-"}5°, ${s2 > 0 ? "+" : "-"}5°)`;
+    if (s1) return `Hombro ${s1 > 0 ? "+" : "-"}5°`;
+    if (s2) return `Codo ${s2 > 0 ? "+" : "-"}5°`;
+    return "Sosteniendo postura";
+  }
+
   function updateAnimationTick(now) {
     if (state.cspaceHover) return;
 
@@ -2085,6 +2128,16 @@ document.addEventListener("DOMContentLoaded", () => {
       const pct = stageBasePct + (state.expCursor / totalExp) * stageSpanPct * 0.55;
       el.phaseFill.style.width = `${Math.round(pct)}%`;
       el.phaseBadge.textContent = `Etapa ${state.stageIdx + 1}/${totalStages} · Probando ${Math.floor(state.expCursor)}/${totalExp}`;
+      emitLiveMotion({
+        phase: "exploring",
+        algorithm: state.algorithm,
+        stageIdx: state.stageIdx,
+        totalStages,
+        label: st.label,
+        explored: Math.floor(state.expCursor),
+        totalExp,
+        deg: liveAngles
+      });
 
       if (state.expCursor >= totalExp) {
         setGhostAnglesDeg(0, 0, false);
@@ -2097,6 +2150,7 @@ document.addEventListener("DOMContentLoaded", () => {
           el.phaseBadge.textContent = `Detenido en ${st.label}`;
           updateSummary(data, state.fromWaypointOffset, true);
           syncPlayButton();
+          emitLiveMotion({ phase: "failed", label: st.label, algorithm: state.algorithm }, true);
         }
       }
     } else if (state.phase === "moving") {
@@ -2122,6 +2176,34 @@ document.addEventListener("DOMContentLoaded", () => {
       el.phaseFill.style.width = `${Math.round(pct)}%`;
       const loadTag = state.carryingPart ? " · Con carga" : "";
       el.phaseBadge.textContent = `Etapa ${state.stageIdx + 1}/${totalStages}${loadTag} · ${st.label}`;
+
+      // Energia acumulada en vivo (etapas previas + fraccion de la etapa actual + impuesto por torque de carga)
+      let prevEnergy = 0;
+      for (let k = 0; k < state.stageIdx; k++) {
+        const ps = data.stages[k];
+        if (ps && ps.found) {
+          prevEnergy += Number(ps.energy || 0) * (1 + (ps.carrying_payload ? Number(cargoSpec.torque_tax_factor || 0) : 0));
+        }
+      }
+      const stageFrac = state.pathCursor / Math.max(1, frames.length - 1);
+      const stageTax = state.carryingPart ? Number(cargoSpec.torque_tax_factor || 0) : 0;
+      const liveEnergy = prevEnergy + Number(st.energy || 0) * stageFrac * (1 + stageTax);
+      emitLiveMotion({
+        phase: "moving",
+        algorithm: state.algorithm,
+        stageIdx: state.stageIdx,
+        totalStages,
+        label: st.label,
+        step: i0,
+        totalSteps: Math.max(1, frames.length - 1),
+        deg: [Math.round(curD1), Math.round(curD2)],
+        action: actionLabelBetweenFrames(f0, f1),
+        carrying: state.carryingPart,
+        cargoName: cargoSpec.short_name,
+        weightKg: cargoSpec.weight_kg,
+        liveEnergy: Math.round(liveEnergy * 10) / 10,
+        totalEnergy: Number(data.total_loaded_energy || data.energy || 0)
+      });
 
       if (state.pathCursor >= frames.length - 1) {
         // Accion coordinada al llegar al waypoint
@@ -2170,6 +2252,12 @@ document.addEventListener("DOMContentLoaded", () => {
           el.phaseBadge.textContent = `Entrega completada: ${cargoSpec.short_name} (${cargoSpec.weight_kg} kg)`;
           updateSummary(data, state.fromWaypointOffset, true);
           syncPlayButton();
+          emitLiveMotion({
+            phase: "done",
+            algorithm: state.algorithm,
+            liveEnergy: Number(data.total_loaded_energy || data.energy || 0),
+            nodesExpanded: data.nodes_expanded
+          }, true);
         }
       }
     }
@@ -3180,6 +3268,12 @@ document.addEventListener("DOMContentLoaded", () => {
           grp.position.x = clamped3.x;
           grp.position.z = clamped3.z;
         }
+      }
+
+      // Auditoria ML + Red Profunda en vivo mientras se arrastra (sin esperar a soltar)
+      const activeBinKey = state.routedBinCargoId || state.cargoId;
+      if (three.dragTarget.type !== "bin" || three.dragTarget.binKey === activeBinKey) {
+        scheduleLiveScenePreview();
       }
     });
 
