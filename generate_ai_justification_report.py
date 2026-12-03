@@ -541,7 +541,7 @@ def generate_pdf() -> str:
         ParagraphStyle("CovProf", fontName="Helvetica", fontSize=10.5, leading=15, alignment=TA_CENTER, textColor=DARK_INK, spaceAfter=44),
     ))
     story.append(Paragraph(
-        "Version de Despliegue Full-Stack (Flask + Three.js + PyTorch + Scikit-Learn)<br/><b>HEROICA PUEBLA DE ZARAGOZA, PUEBLA &middot; NOVIEMBRE DE 2026</b>",
+        "Version de Despliegue Full-Stack (Flask + Three.js + NumPy + Scikit-Learn)<br/><b>HEROICA PUEBLA DE ZARAGOZA, PUEBLA &middot; DICIEMBRE DE 2026</b>",
         ParagraphStyle("CovDate", fontName="Helvetica", fontSize=9.2, leading=13.5, alignment=TA_CENTER, textColor=SOFT_INK),
     ))
     story.append(PageBreak())
@@ -581,7 +581,7 @@ def generate_pdf() -> str:
         [
             Paragraph("<b>Redes Neuronales Convolucionales (CNN 2D)</b>", s_cell),
             Paragraph("<code>HazardWasteCNN</code>: Conv2d(3&rarr;8, 3&times;3)+ReLU+Pool &rarr; Conv2d(8&rarr;16, 3&times;3)+ReLU+Pool &rarr; FC(1024&rarr;48&rarr;3) + Mapa de Saliencia.", s_cell),
-            Paragraph("Reconocimiento optico cenital sin contacto (32&times;32 RGB) del residuo en banda bajo rotacion de 0° a 360°, ruido de sensor, manchas y oclusion parcial.", s_cell),
+            Paragraph("Reconocimiento optico cenital sin contacto (32&times;32 RGB) bajo rotacion 360°, polvo y oclusion, enrutando cada residuo hacia su contenedor 3D especifico (Boveda Litio, Contenedor Cortantes o Camara Plomo).", s_cell),
         ],
         [
             Paragraph("<b>Aprendizaje Automatico Clasico (ML)</b>", s_cell),
@@ -677,7 +677,7 @@ def generate_pdf() -> str:
 
     story.append(Paragraph("2.3 Ejecucion del Programa 3: Aprendizaje Profundo (Controlador MLP en C-Space)", s_h2))
     story.append(Paragraph(
-        f"Se recolectaron exactamente <b>{dl_m['dataset_transitions']:,} transiciones optimas estado-accion</b> mediante campos de politicas exactas de costo minimo en el C-Space toroidal. Cada estado se codifica en 20 variables continuas: componentes trigonometricas (sin &theta;1, cos &theta;1, sin &theta;2, cos &theta;2) para preservar la continuidad circular 355° &harr; 0°, direccion toroidal hacia el conjunto meta, error cartesiano de la pinza, 8 sensores locales de colision y densidad de obstaculos en vecindad 5 &times; 5. Tras {dl_m['epochs']} epocas en PyTorch, la red profunda <code>20 &rarr; 96 &rarr; 96 &rarr; 48 &rarr; 8</code> alcanzo <b>{dl_m['test_top1_accuracy']*100:.2f}% de exactitud Top-1</b> y <b>{dl_m['test_top2_accuracy']*100:.2f}% de exactitud Top-2</b> sobre {dl_m['test_transitions']:,} transiciones no vistas.",
+        f"Se recolectaron exactamente <b>{dl_m['dataset_transitions']:,} transiciones optimas estado-accion</b> mediante campos de politicas exactas de costo minimo en el C-Space toroidal. Cada estado se codifica en 20 variables continuas: componentes trigonometricas (sin &theta;1, cos &theta;1, sin &theta;2, cos &theta;2) para preservar la continuidad circular 355° &harr; 0°, direccion toroidal hacia el conjunto meta, error cartesiano de la pinza, 8 sensores locales de colision y densidad de obstaculos en vecindad 5 &times; 5. Tras {dl_m['epochs']} epocas de retropropagacion con Adam, la red profunda <code>20 &rarr; 96 &rarr; 96 &rarr; 48 &rarr; 8</code> alcanzo <b>{dl_m['test_top1_accuracy']*100:.2f}% de exactitud Top-1</b> y <b>{dl_m['test_top2_accuracy']*100:.2f}% de exactitud Top-2</b> sobre {dl_m['test_transitions']:,} transiciones no vistas.",
         s_body,
     ))
 
@@ -730,7 +730,7 @@ def generate_pdf() -> str:
 
     story.append(Paragraph("3.3 Compromiso exploracion vs. optimalidad energetica en Deep Learning", s_h2))
     story.append(Paragraph(
-        f"El controlador profundo <b>MLP de 4 capas</b> logro aprender con notable precision el campo vectorial de politicas optimas ({dl_m['test_top1_accuracy']*100:.2f}% Top-1 y {dl_m['test_top2_accuracy']*100:.2f}% Top-2 sobre las 8 acciones posibles). Al ejecutarlo en la celda 3D sobre las tres misiones practicas completas (Tabla 3), la politica neuronal pura completo el <b>100% de las etapas sin necesidad de activar el escudo de respaldo</b>, reduciendo dramaticamente el numero de posturas evaluadas frente a A*: de 139 a <b>51 estados en Pick &amp; Place (-63.3%)</b>, de 1,834 a <b>99 estados en Soldar Puerta (-94.6%)</b> y de 1,204 a <b>52 estados en Pasillo Estrecho (-95.7%)</b>. Gracias a ello, la red profunda cumple holgadamente el SLA industrial (&le;900 estados) incluso en pasillos estrechos donde A* debe expandir mas de mil nodos, a cambio de un ligero sobrecosto energetico del 4.8% al 12.5%. Ademas, el escudo hibrido permanece integrado como garantia determinista ante configuraciones ineditas extremas.",
+        f"El controlador profundo <b>MLP de 4 capas</b> logro aprender con notable precision el campo vectorial de politicas optimas ({dl_m['test_top1_accuracy']*100:.2f}% Top-1 y {dl_m['test_top2_accuracy']*100:.2f}% Top-2 sobre las 8 acciones posibles). Al ejecutarlo en la celda 3D sobre las tres misiones practicas completas (Tabla 3), la politica neuronal pura completo el <b>100% de las etapas sin necesidad de activar el escudo de respaldo</b>, reduciendo dramaticamente el numero de posturas evaluadas frente a A*: de 139 a <b>51 estados en Confinar Litio (-63.3%)</b>, de 1,834 a <b>99 estados en Descontaminacion de 3 Paradas (-94.6%)</b> y de 1,204 a <b>52 estados en Pasillo RAEE (-95.7%)</b>. Gracias a ello, la red profunda cumple holgadamente el SLA industrial (&le;900 estados) incluso en corredores estrechos donde A* debe expandir mas de mil nodos, a cambio de un ligero sobrecosto energetico del 4.8% al 12.5%. Ademas, el escudo hibrido permanece integrado como garantia determinista ante configuraciones ineditas extremas.",
         s_body,
     ))
 
@@ -745,7 +745,7 @@ def generate_pdf() -> str:
         s_body,
     ))
     story.append(Paragraph(
-        "<b>3. Viabilidad de despliegue e ingenieria ligera:</b> La separacion entre entrenamiento intensivo offline (PyTorch + Scikit-Learn en <code>train_arm_ai.py</code>) e inferencia matematica vectorizada sobre tensores exportados (<code>arm_ai_engine.py</code> con NumPy y visualizacion interactiva Canvas/WebGL en <code>arm_ai_lab.js</code>) permite desplegar los tres modelos reales en servidores en la nube de recursos acotados sin sacrificar exactitud numerica ni fluidez visual.",
+        "<b>3. Viabilidad de despliegue e ingenieria ligera:</b> La separacion entre entrenamiento intensivo offline (retropropagacion vectorizada en NumPy + Scikit-Learn en <code>train_arm_ai.py</code>) e inferencia matematica sobre tensores exportados (<code>arm_ai_engine.py</code> y consola interactiva Canvas/WebGL en <code>arm_ai_lab.js</code>) permite desplegar los tres modelos reales en servidores en la nube de recursos acotados sin sacrificar exactitud numerica ni fluidez visual.",
         s_body,
     ))
     story.append(Paragraph(

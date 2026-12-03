@@ -24,8 +24,11 @@ document.addEventListener("DOMContentLoaded", () => {
     stagePanes: labCard.querySelectorAll("[data-ai-pane]"),
     rubricJumpBtns: document.querySelectorAll("#sectionBrazo [data-arm-jump]"),
 
-    // CNN
-    sampleBtns: labCard.querySelectorAll("[data-cnn-cls]"),
+    // Modo Antes vs Ahora y muestra en banda
+    modeAiBtn: document.getElementById("armModeAiBtn"),
+    modeClassicBtn: document.getElementById("armModeClassicBtn"),
+    sampleBtns: document.querySelectorAll("#sectionBrazo [data-cnn-cls]"),
+    binChips: document.querySelectorAll("#armBinsLegend [data-bin-cargo]"),
     btnPresetClean: document.getElementById("aiCnnPresetClean"),
     btnPresetStress: document.getElementById("aiCnnPresetStress"),
     btnSync3d: document.getElementById("aiCnnSync3dBtn"),
@@ -84,6 +87,8 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const aiState = {
+    systemMode: "ai", // "ai" | "classic"
+    activeSeed: 101,
     classIndex: 0,
     extraColorJitter: null,
     lastVision: null,
@@ -104,6 +109,14 @@ document.addEventListener("DOMContentLoaded", () => {
     battery_module: 0,
     door_panel: 1,
     ecu_sensor: 2
+  };
+
+  const CLASS_TO_CARGO = ["battery_module", "door_panel", "ecu_sensor"];
+
+  const BIN_SHORT_NAMES = {
+    battery_module: "Boveda Litio",
+    door_panel: "Cont. Cortantes",
+    ecu_sensor: "Camara Plomo"
   };
 
   const COLOR_HEX_TO_INT = {
@@ -144,6 +157,8 @@ document.addEventListener("DOMContentLoaded", () => {
       drawMlGauge(aiState.lastAudit.ml_audit.rf_safe_probability, aiState.lastAudit.ml_audit.lr_safe_probability);
     } else if (stepKey === "dl" && aiState.lastAudit && aiState.lastAudit.dl_controller) {
       drawDlNetworkGraph(aiState.lastAudit.dl_controller);
+    } else if (stepKey === "cspace" && window.ArmTwinBridge && typeof window.ArmTwinBridge.redrawCspace === "function") {
+      window.ArmTwinBridge.redrawCspace();
     }
   }
 
@@ -681,11 +696,12 @@ document.addEventListener("DOMContentLoaded", () => {
   // =========================================================================
   // 4. EJECUCION DEL PIPELINE COMPLETO CON ESCANER LASER 3D
   // =========================================================================
-  async function executeFullAiScanAndMove() {
+  async function executeFullAiScanAndMove(seedOverride = null) {
     const bridge = window.ArmTwinBridge;
     const snap = bridge ? bridge.getSceneSnapshot() : null;
     const origTopText = ui.btnTopScan ? ui.btnTopScan.textContent : "";
     const origLabText = ui.btnLabPipeline ? ui.btnLabPipeline.textContent : "";
+    const effectiveSeed = seedOverride !== null ? seedOverride : aiState.activeSeed;
 
     [ui.btnTopScan, ui.btnLabPipeline].forEach((b) => {
       if (b) {
@@ -693,68 +709,132 @@ document.addEventListener("DOMContentLoaded", () => {
         b.disabled = true;
       }
     });
-    if (ui.btnTopScan) ui.btnTopScan.textContent = "Escaneando CNN...";
-    if (ui.btnLabPipeline) ui.btnLabPipeline.textContent = "Ejecutando Pipeline...";
+    if (ui.btnTopScan) ui.btnTopScan.textContent = "Escaneando en 3D...";
+    if (ui.btnLabPipeline) ui.btnLabPipeline.textContent = "Ejecutando...";
 
-    setStepperStage("cnn", "active", "Capturando imagen RGB...");
-    setStepperStage("ml", "active", "Esperando vision...");
-    setStepperStage("dl", "active", "En espera...");
+    setStepperStage("cnn", "active", aiState.systemMode === "ai" ? "Escaneando con CNN 2D..." : "Leyendo umbral RGB...");
+    setStepperStage("ml", "active", aiState.systemMode === "ai" ? "Auditando carga..." : "Sin modelo ML...");
+    setStepperStage("dl", "active", aiState.systemMode === "ai" ? "Calculando red MLP..." : "Busqueda clasica...");
 
     if (ui.scanHud) {
-      ui.scanHud.textContent = "Escaner Optico CNN 2D: Capturando matriz RGB 32x32 sobre banda...";
+      ui.scanHud.textContent = aiState.systemMode === "ai"
+        ? "Escaner Optico CNN 2D: Clasificando residuo peligroso sin contacto..."
+        : "Modo Base Sin IA: Evaluando color promedio RGB sin red convolucional...";
       ui.scanHud.hidden = false;
     }
-    if (bridge) bridge.trigger3DCnnScan(0x38bdf8, 1800);
+    if (bridge) bridge.trigger3DCnnScan(aiState.systemMode === "ai" ? 0x38bdf8 : 0xf59e0b, 1800);
 
     try {
       const angle = parseFloat(ui.cnnAngle ? ui.cnnAngle.value : 30) || 30;
       const noisePct = parseFloat(ui.cnnNoise ? ui.cnnNoise.value : 8) || 8;
       const occlusion = Boolean(ui.cnnOcclusion && ui.cnnOcclusion.checked);
+      const jitter = aiState.extraColorJitter !== null
+        ? aiState.extraColorJitter
+        : Math.min(0.16, 0.03 + (noisePct / 100.0) * 0.35);
+
+      const payload = {
+        class_index: aiState.classIndex,
+        angle_deg: angle,
+        noise_level: noisePct / 100.0,
+        color_jitter: jitter,
+        occlusion,
+        start_deg: snap ? snap.startDeg : [170, 15],
+        waypoints: snap ? snap.waypoints : null,
+        obstacles: snap ? snap.obstacles : null,
+        had_unexpected: snap ? snap.unexpectedActive : false
+      };
+      if (effectiveSeed !== null && effectiveSeed !== undefined) {
+        payload.seed = effectiveSeed;
+      }
 
       const resp = await fetch("/api/arm/ai/pipeline", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          class_index: aiState.classIndex,
-          angle_deg: angle,
-          noise_level: noisePct / 100.0,
-          occlusion,
-          start_deg: snap ? snap.startDeg : [170, 15],
-          waypoints: snap ? snap.waypoints : null,
-          obstacles: snap ? snap.obstacles : null,
-          had_unexpected: snap ? snap.unexpectedActive : false
-        })
+        body: JSON.stringify(payload)
       });
       const json = await resp.json();
       if (json.status === "success") {
         const { vision_cnn: v, ml_audit: ml, dl_controller: dl, recommended_cargo_id: recCargo } = json.data;
+        const trueCargoId = CLASS_TO_CARGO[aiState.classIndex] || "battery_module";
         renderCnnPanel(v);
         renderMlPanel(ml, aiState.lastArmEnergy, aiState.lastArmFound !== false);
         renderDlPanel(dl);
 
-        const hexInt = COLOR_HEX_TO_INT[v.hazard_profile.color_hex] || 0x38bdf8;
-        if (bridge) bridge.trigger3DCnnScan(hexInt, 1600);
+        if (aiState.systemMode === "classic") {
+          const rb = v.rule_baseline;
+          const ruleCargoId = CLASS_TO_CARGO[rb.predicted_class] || "door_panel";
+          const wrongBin = !rb.is_correct;
+          const targetBinName = BIN_SHORT_NAMES[ruleCargoId] || "Contenedor";
 
-        if (ui.scanHud) {
-          ui.scanHud.textContent =
-            `CNN detecto: ${v.predicted_name} (${(v.confidence * 100).toFixed(1)}%) · ` +
-            `ML Energia est. ${ml.predicted_total_energy} u. · Iniciando confinamiento`;
-        }
+          setStepperStage("cnn", wrongBin ? "warn" : "done", wrongBin ? `Fallo Regla -> ${rb.predicted_name}` : `Regla RGB -> ${rb.predicted_name}`);
+          setStepperStage("ml", "warn", "Sin prediccion ML");
+          setStepperStage("dl", "warn", "Busqueda Ciega BFS");
 
-        if (window.showAppToast) {
-          window.showAppToast(`Pipeline IA listo: ${v.predicted_name} -> ejecutando confinamiento 3D.`);
-        }
-        flashArmCardFeedback();
+          if (bridge) bridge.trigger3DCnnScan(wrongBin ? 0xef4444 : 0xf59e0b, 1600);
 
-        if (bridge) {
-          await bridge.applyDetectedCargoAndRun(recCargo, null);
+          const alertMsg = wrongBin
+            ? `FALLO SIN IA: La regla de color confundio ${v.true_name} con ${rb.predicted_name} por suciedad/oclusion y la deposito en ${targetBinName} (Riesgo quimico/termico). Activa Con IA Integrada.`
+            : null;
+
+          if (ui.scanHud) {
+            ui.scanHud.textContent = wrongBin
+              ? `ERROR SIN CNN: Confundio ${v.true_name} -> enviando a ${targetBinName} equivocado`
+              : `Modo Sin IA: Regla RGB acerto en limpio -> Busqueda BFS hacia ${targetBinName}`;
+          }
+
+          if (window.showAppToast) {
+            window.showAppToast(
+              wrongBin
+                ? `Fallo Sin IA: Regla de color se equivoco de contenedor (${targetBinName}).`
+                : `Modo Base Sin IA: Busqueda BFS hacia ${targetBinName}.`,
+              wrongBin ? "error" : "warn"
+            );
+          }
+
+          if (bridge && typeof bridge.applyTriageDecision === "function") {
+            await bridge.applyTriageDecision({
+              actualCargoId: trueCargoId,
+              routedCargoId: ruleCargoId,
+              algorithm: "bfs",
+              misclassifiedAlert: alertMsg
+            });
+          }
+        } else {
+          const cnnCargoId = recCargo || v.predicted_cargo_id || trueCargoId;
+          const targetBinName = BIN_SHORT_NAMES[cnnCargoId] || "Contenedor Seguro";
+          const hexInt = COLOR_HEX_TO_INT[v.hazard_profile.color_hex] || 0x38bdf8;
+          if (bridge) bridge.trigger3DCnnScan(hexInt, 1600);
+
+          setStepperStage("cnn", "done", `${v.predicted_name} (${(v.confidence * 100).toFixed(0)}%) -> ${targetBinName}`);
+
+          if (ui.scanHud) {
+            ui.scanHud.textContent =
+              `CNN 2D: ${v.predicted_name} (${(v.confidence * 100).toFixed(1)}%) -> ${targetBinName} · ` +
+              `ML: ${ml.predicted_total_energy} u. · Red Profunda en accion`;
+          }
+
+          if (window.showAppToast) {
+            window.showAppToast(`IA Autonoma: ${v.predicted_name} clasificado y enviado a ${targetBinName}.`);
+          }
+          flashArmCardFeedback();
+
+          if (bridge && typeof bridge.applyTriageDecision === "function") {
+            await bridge.applyTriageDecision({
+              actualCargoId: trueCargoId,
+              routedCargoId: cnnCargoId,
+              algorithm: "dl_net",
+              misclassifiedAlert: null
+            });
+          } else if (bridge) {
+            await bridge.applyDetectedCargoAndRun(cnnCargoId, "dl_net");
+          }
         }
       } else if (window.showAppToast) {
-        window.showAppToast("No se pudo completar el pipeline IA en Python.", "error");
+        window.showAppToast("No se pudo completar el escaneo en Python.", "error");
       }
     } catch (err) {
       if (window.showAppToast) {
-        window.showAppToast("Error de conexion al ejecutar el pipeline IA.", "error");
+        window.showAppToast("Error de conexion al ejecutar el escaneo.", "error");
       }
     } finally {
       [ui.btnTopScan, ui.btnLabPipeline].forEach((b) => {
@@ -768,7 +848,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (aiState.scanTimer) clearTimeout(aiState.scanTimer);
       aiState.scanTimer = setTimeout(() => {
         if (ui.scanHud) ui.scanHud.hidden = true;
-      }, 4200);
+      }, 4600);
     }
   }
 
@@ -1139,21 +1219,52 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  function setSystemMode(nextMode) {
+    aiState.systemMode = nextMode === "classic" ? "classic" : "ai";
+    if (ui.modeAiBtn) ui.modeAiBtn.classList.toggle("active", aiState.systemMode === "ai");
+    if (ui.modeClassicBtn) ui.modeClassicBtn.classList.toggle("active", aiState.systemMode === "classic");
+    executeFullAiScanAndMove(aiState.activeSeed);
+  }
+
+  if (ui.modeAiBtn) ui.modeAiBtn.addEventListener("click", () => setSystemMode("ai"));
+  if (ui.modeClassicBtn) ui.modeClassicBtn.addEventListener("click", () => setSystemMode("classic"));
+
   ui.sampleBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       aiState.classIndex = parseInt(btn.dataset.cnnCls, 10) || 0;
-      ui.sampleBtns.forEach((b) => b.classList.toggle("active", b === btn));
-      requestCnnVision();
+      ui.sampleBtns.forEach((b) => b.classList.toggle("active", parseInt(b.dataset.cnnCls, 10) === aiState.classIndex));
+      if (ui.cnnOcclusion && ui.cnnOcclusion.checked) {
+        const stressSeeds = [1, 4, 3];
+        aiState.activeSeed = stressSeeds[aiState.classIndex] || 1;
+      } else {
+        aiState.activeSeed = 101 + aiState.classIndex;
+      }
+      executeFullAiScanAndMove(aiState.activeSeed);
+    });
+  });
+
+  ui.binChips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const cargoKey = chip.getAttribute("data-bin-cargo");
+      const clsIdx = CARGO_TO_CLASS[cargoKey];
+      if (clsIdx === undefined) return;
+      aiState.classIndex = clsIdx;
+      ui.sampleBtns.forEach((b) => b.classList.toggle("active", parseInt(b.dataset.cnnCls, 10) === clsIdx));
+      aiState.activeSeed = (ui.cnnOcclusion && ui.cnnOcclusion.checked) ? ([1, 4, 3][clsIdx] || 1) : (101 + clsIdx);
+      executeFullAiScanAndMove(aiState.activeSeed);
     });
   });
 
   if (ui.btnPresetClean) {
     ui.btnPresetClean.addEventListener("click", () => {
       aiState.extraColorJitter = 0.01;
+      aiState.activeSeed = 101 + aiState.classIndex;
       if (ui.cnnAngle) ui.cnnAngle.value = "25";
       if (ui.cnnNoise) ui.cnnNoise.value = "4";
       if (ui.cnnOcclusion) ui.cnnOcclusion.checked = false;
-      requestCnnVision(101);
+      ui.btnPresetClean.classList.add("active");
+      if (ui.btnPresetStress) ui.btnPresetStress.classList.remove("active");
+      executeFullAiScanAndMove(aiState.activeSeed);
     });
   }
 
@@ -1162,25 +1273,20 @@ document.addEventListener("DOMContentLoaded", () => {
       // Condicion adversa verificada por clase donde tinte + oclusion rompe reglas fijas pero la CNN acierta
       const stressSeeds = [1, 4, 3];
       aiState.extraColorJitter = 0.22;
+      aiState.activeSeed = stressSeeds[aiState.classIndex] || 1;
       if (ui.cnnAngle) ui.cnnAngle.value = "135";
       if (ui.cnnNoise) ui.cnnNoise.value = "24";
       if (ui.cnnOcclusion) ui.cnnOcclusion.checked = true;
-      requestCnnVision(stressSeeds[aiState.classIndex] || 1);
+      ui.btnPresetStress.classList.add("active");
+      if (ui.btnPresetClean) ui.btnPresetClean.classList.remove("active");
+      executeFullAiScanAndMove(aiState.activeSeed);
     });
   }
 
   if (ui.btnSync3d) {
     ui.btnSync3d.addEventListener("click", () => {
-      const cargoId = (aiState.lastVision && aiState.lastVision.predicted_cargo_id) || "battery_module";
-      const cargoName = (aiState.lastVision && aiState.lastVision.predicted_name) || "Residuo detectado";
-      if (window.ArmTwinBridge) {
-        window.ArmTwinBridge.applyDetectedCargoAndRun(cargoId, null);
-        scrollToArmStage();
-        flashArmCardFeedback();
-        if (window.showAppToast) {
-          window.showAppToast(`Residuo sincronizado: ${cargoName} cargado en Celda 3D.`);
-        }
-      }
+      executeFullAiScanAndMove(aiState.activeSeed);
+      scrollToArmStage();
     });
   }
 
@@ -1204,7 +1310,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (window.innerWidth < 980) {
         scrollToArmStage();
       }
-      executeFullAiScanAndMove();
+      executeFullAiScanAndMove(aiState.activeSeed);
     });
   }
   if (ui.btnLabPipeline) {

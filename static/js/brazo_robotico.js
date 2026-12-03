@@ -82,11 +82,40 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const csCtx = el.csCanvas.getContext("2d");
 
+  const SELECTIVE_BINS = {
+    battery_module: {
+      x: 316.0,
+      y: 142.0,
+      badge: "BOVEDA LITIO",
+      label: "Depositar en Boveda Litio",
+      hex: 0x38bdf8,
+      rgba: "rgba(2, 132, 199, 0.92)"
+    },
+    door_panel: {
+      x: 195.0,
+      y: 95.0,
+      badge: "CONT. CORTANTES",
+      label: "Depositar en Cont. Cortantes",
+      hex: 0xf59e0b,
+      rgba: "rgba(217, 119, 6, 0.92)"
+    },
+    ecu_sensor: {
+      x: 78.0,
+      y: 175.0,
+      badge: "CAMARA PLOMO",
+      label: "Depositar en Camara Plomo",
+      hex: 0x10b981,
+      rgba: "rgba(5, 150, 105, 0.92)"
+    }
+  };
+
   const state = {
     meta: null,
     activeTaskId: "pick_and_place",
-    algorithm: "astar",
+    algorithm: "dl_net",
     cargoId: "battery_module",
+    routedBinCargoId: "battery_module",
+    misclassifiedAlert: null,
     startDeg: [170, 15],
     waypoints: [],
     obstacles: [],
@@ -168,6 +197,7 @@ document.addEventListener("DOMContentLoaded", () => {
     scannerRing: null,
     scanUntilTime: 0,
     waypointGroups: [],
+    secondaryBinGroups: [],
     trailLine: null,
     sparkPoints: null,
     sparkVel: [],
@@ -365,10 +395,37 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   }
 
+  function syncSelectiveBinWaypoint() {
+    const binsLegend = document.getElementById("armBinsLegend");
+    if (state.activeTaskId !== "pick_and_place") {
+      if (binsLegend) binsLegend.hidden = true;
+      return;
+    }
+    if (binsLegend) {
+      binsLegend.hidden = false;
+      const targetBinKey = state.routedBinCargoId || state.cargoId;
+      binsLegend.querySelectorAll("[data-bin-cargo]").forEach((chip) => {
+        const key = chip.getAttribute("data-bin-cargo");
+        const isTarget = key === targetBinKey;
+        chip.classList.toggle("active", isTarget);
+        chip.classList.toggle("is-wrong", Boolean(isTarget && state.misclassifiedAlert));
+      });
+    }
+    const binSpec = SELECTIVE_BINS[state.routedBinCargoId || state.cargoId] || SELECTIVE_BINS.battery_module;
+    const placeWp = state.waypoints.find((w) => w.action === "place");
+    if (placeWp && binSpec) {
+      placeWp.x = binSpec.x;
+      placeWp.y = binSpec.y;
+      placeWp.label = binSpec.label;
+    }
+  }
+
   function loadTask(taskId, solveNow = true) {
     const task = state.meta.tasks.find((t) => t.id === taskId) || state.meta.tasks[0];
     state.activeTaskId = task.id;
     state.cargoId = task.default_cargo || "battery_module";
+    state.routedBinCargoId = state.cargoId;
+    state.misclassifiedAlert = null;
     if (el.cargoSelect) el.cargoSelect.value = state.cargoId;
     state.startDeg = [...task.start_deg];
     state.liveDeg = [...task.start_deg];
@@ -379,6 +436,7 @@ document.addEventListener("DOMContentLoaded", () => {
     state.carryingPart = false;
     state.deliveredPart = false;
     state.completedWaypoints = 0;
+    syncSelectiveBinWaypoint();
 
     el.btnEmergency.classList.remove("active");
     el.btnEmergency.textContent = "Imprevisto";
@@ -1236,6 +1294,11 @@ document.addEventListener("DOMContentLoaded", () => {
       disposeObject3D(g);
     });
     three.waypointGroups = [];
+    three.secondaryBinGroups.forEach((g) => {
+      three.scene.remove(g);
+      disposeObject3D(g);
+    });
+    three.secondaryBinGroups = [];
     if (three.floorPartMesh) {
       three.scene.remove(three.floorPartMesh);
       disposeObject3D(three.floorPartMesh);
@@ -1254,12 +1317,67 @@ document.addEventListener("DOMContentLoaded", () => {
       three.scannerRing = null;
     }
 
+    const activeBinKey = state.routedBinCargoId || state.cargoId;
+    const activeBinSpec = state.activeTaskId === "pick_and_place" ? SELECTIVE_BINS[activeBinKey] : null;
+
+    // Renderizar tambien los otros 2 contenedores selectivos en 3D para mostrar la celda completa
+    if (state.activeTaskId === "pick_and_place") {
+      Object.entries(SELECTIVE_BINS).forEach(([binKey, bSpec]) => {
+        if (binKey === activeBinKey) return;
+        const secGrp = new THREE.Group();
+        const bPos3 = to3D(bSpec.x, bSpec.y);
+        secGrp.position.set(bPos3.x, 0.02, bPos3.z);
+
+        const secPad = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.39, 0.43, 0.06, 22),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.4, transparent: true, opacity: 0.78 })
+        );
+        secPad.position.y = 0.03;
+        secGrp.add(secPad);
+
+        const secRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.41, 0.034, 10, 28),
+          new THREE.MeshBasicMaterial({ color: bSpec.hex, transparent: true, opacity: 0.48 })
+        );
+        secRing.rotation.x = Math.PI / 2;
+        secRing.position.y = 0.065;
+        secGrp.add(secRing);
+
+        const secPostMat = new THREE.MeshStandardMaterial({
+          color: bSpec.hex,
+          emissive: bSpec.hex,
+          emissiveIntensity: 0.14,
+          transparent: true,
+          opacity: 0.62
+        });
+        [[-0.29, -0.29], [0.29, -0.29], [-0.29, 0.29], [0.29, 0.29]].forEach(([px, pz]) => {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.17, 0.05), secPostMat);
+          post.position.set(px, 0.12, pz);
+          secGrp.add(post);
+        });
+
+        const secSprite = createStationBadgeSprite(bSpec.badge, "rgba(30, 41, 59, 0.76)");
+        secSprite.position.set(0, 1.38, 0);
+        secGrp.add(secSprite);
+
+        three.scene.add(secGrp);
+        three.secondaryBinGroups.push(secGrp);
+      });
+    }
+
     state.waypoints.forEach((wp, idx) => {
       const grp = new THREE.Group();
       const pos3 = to3D(wp.x, wp.y);
       grp.position.set(pos3.x, 0.02, pos3.z);
 
-      const colorHex = wp.action === "pick" ? 0x38bdf8 : wp.action === "place" ? 0xa855f7 : 0xef4444;
+      const isPlaceBin = wp.action === "place" && activeBinSpec;
+      const colorHex = wp.action === "pick"
+        ? 0x38bdf8
+        : isPlaceBin
+          ? (state.misclassifiedAlert ? 0xef4444 : activeBinSpec.hex)
+          : wp.action === "place"
+            ? 0xa855f7
+            : 0xef4444;
 
       const pad = new THREE.Mesh(
         new THREE.CylinderGeometry(0.42, 0.46, 0.08, 24),
@@ -1283,7 +1401,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (wp.action === "place") {
         // Tarima receptora con 4 postes guia iluminables (sin cono central que atraviese la pieza)
-        const postMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0xa855f7, emissiveIntensity: 0.25, metalness: 0.6, roughness: 0.3 });
+        const postMat = new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.3, metalness: 0.6, roughness: 0.3 });
         [[-0.31, -0.31], [0.31, -0.31], [-0.31, 0.31], [0.31, 0.31]].forEach(([px, pz]) => {
           const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.06), postMat);
           post.position.set(px, 0.15, pz);
@@ -1312,8 +1430,20 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       // Etiqueta flotante 3D por encima del brazo para no tapar la pieza ni los eslabones
-      const badgeTxt = wp.action === "pick" ? "ORIGEN" : wp.action === "place" ? "DESTINO" : "LIMPIEZA";
-      const badgeColor = wp.action === "pick" ? "rgba(2, 132, 199, 0.90)" : wp.action === "place" ? "rgba(126, 34, 206, 0.90)" : "rgba(220, 38, 38, 0.90)";
+      const badgeTxt = wp.action === "pick"
+        ? "ENTRADA BANDA"
+        : isPlaceBin
+          ? (state.misclassifiedAlert ? `ERROR -> ${activeBinSpec.badge}` : activeBinSpec.badge)
+          : wp.action === "place"
+            ? "DESTINO"
+            : "LIMPIEZA";
+      const badgeColor = wp.action === "pick"
+        ? "rgba(2, 132, 199, 0.90)"
+        : isPlaceBin
+          ? (state.misclassifiedAlert ? "rgba(185, 28, 28, 0.94)" : activeBinSpec.rgba)
+          : wp.action === "place"
+            ? "rgba(126, 34, 206, 0.90)"
+            : "rgba(220, 38, 38, 0.90)";
       const badgeSprite = createStationBadgeSprite(badgeTxt, badgeColor);
       badgeSprite.position.set(0, 1.56, 0);
       grp.add(badgeSprite);
@@ -1897,6 +2027,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const outcome = classifyRunOutcome(data);
     const memNote = data.from_cache ? " · Desde Memoria SQL" : "";
+    const activeBin = state.activeTaskId === "pick_and_place"
+      ? SELECTIVE_BINS[state.routedBinCargoId || state.cargoId]
+      : null;
+
+    if (state.misclassifiedAlert && data.found) {
+      el.statStatus.textContent = "Contenedor Erroneo";
+      el.kpiStatusBox.classList.add("is-fail");
+      el.verdictBox.classList.add("is-fail");
+      el.verdictText.textContent = state.misclassifiedAlert;
+      return;
+    }
 
     if (outcome.kind === "fail") {
       el.statStatus.textContent = `Fallo (${doneTotal}/${fullTotal})`;
@@ -1906,6 +2047,12 @@ document.addEventListener("DOMContentLoaded", () => {
         ? `${shortCargo} (${weightKg} kg) quedo detenida en ruta.`
         : `No logro recoger ${shortCargo} (${weightKg} kg).`;
       el.verdictText.textContent = `${data.reason || "Camino bloqueado."} ${abortText}`;
+    } else if (data.algorithm && data.algorithm.id === "dl_net") {
+      const destTxt = activeBin ? activeBin.badge : "contenedor sellado";
+      el.statStatus.textContent = `Aislado IA · ${data.cycle_seconds} s`;
+      el.kpiStatusBox.classList.add("is-ok");
+      el.verdictText.textContent =
+        `Confinamiento autonomo sin contacto (${data.nodes_expanded} posturas evaluadas): ${shortCargo} (${weightKg} kg) aislado en ${destTxt}.${memNote}`;
     } else if (outcome.kind === "optimal") {
       el.statStatus.textContent = `${fullTotal}/${fullTotal} · ${data.cycle_seconds} s`;
       el.kpiStatusBox.classList.add("is-ok");
@@ -2166,6 +2313,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (el.cargoSelect) {
       el.cargoSelect.addEventListener("change", () => {
         state.cargoId = el.cargoSelect.value || "battery_module";
+        state.routedBinCargoId = state.cargoId;
+        state.misclassifiedAlert = null;
+        syncSelectiveBinWaypoint();
         if (three.ready) {
           refreshCarriedCargoMesh();
           rebuildThreeObstaclesAndWaypoints();
@@ -3101,7 +3251,10 @@ document.addEventListener("DOMContentLoaded", () => {
     applyDetectedCargoAndRun(cargoId, preferredAlgo = null) {
       if (cargoId) {
         state.cargoId = cargoId;
+        state.routedBinCargoId = cargoId;
+        state.misclassifiedAlert = null;
         if (el.cargoSelect) el.cargoSelect.value = cargoId;
+        syncSelectiveBinWaypoint();
       }
       if (preferredAlgo) {
         selectAlgorithm(preferredAlgo, false);
@@ -3111,6 +3264,26 @@ document.addEventListener("DOMContentLoaded", () => {
         rebuildThreeObstaclesAndWaypoints();
       }
       return runPythonSequence();
+    },
+    applyTriageDecision({ actualCargoId, routedCargoId, algorithm, misclassifiedAlert }) {
+      if (actualCargoId) {
+        state.cargoId = actualCargoId;
+        if (el.cargoSelect) el.cargoSelect.value = actualCargoId;
+      }
+      state.routedBinCargoId = routedCargoId || state.cargoId;
+      state.misclassifiedAlert = misclassifiedAlert || null;
+      syncSelectiveBinWaypoint();
+      if (algorithm) {
+        selectAlgorithm(algorithm, false);
+      }
+      if (three.ready) {
+        refreshCarriedCargoMesh();
+        rebuildThreeObstaclesAndWaypoints();
+      }
+      return runPythonSequence();
+    },
+    redrawCspace() {
+      redrawCurrentCspace();
     },
     runWithAlgorithm(algoId) {
       selectAlgorithm(algoId, true);

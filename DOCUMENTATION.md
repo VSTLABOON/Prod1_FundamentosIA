@@ -20,12 +20,12 @@ El proyecto es una aplicacion web full-stack desarrollada en **Python** utilizan
    - Infografia oficial dedicada (`algoritmos_busqueda.png`) con visor Lightbox en alta definicion.
    - Clasificacion exhaustiva en 4 paradigmas: *Busqueda Ciega (No Informada)*, *Busqueda Heuristica (Informada)* con criterios de admisibilidad y consistencia, *Busqueda Local* con memoria O(1), y *Busqueda Evolutiva* con operadores geneticos.
    - Tabla comparativa de criterios operativos y referencias bibliograficas canonicas (Russell & Norvig, Nilsson, Hart et al., Goldberg).
-4. **Brazo Robotico 3D con Vision CNN, Machine Learning y Deep Learning (`brazo_robotico.html`, `robot_arm_search.py`, `arm_ai_engine.py`, `train_arm_ai.py`, `arm_storage.py`)**:
-   - Enfoque de impacto social: **Clasificacion y Confinamiento Seguro sin Contacto de Residuos Peligrosos y Electronicos (RAEE)** (celdas de litio danadas de 18 kg, chatarra metalica contaminada de 12 kg y placas electronicas Pb/Cd de 5 kg).
-   - **Red Neuronal Convolucional 2D (CNN en PyTorch)**: Inspeccion cenital RGB 32x32 con mapas de activacion reales (`Conv1` 16x16, `Conv2` 8x8) y mapa termico de saliencia por gradiente, entrenada sobre 3,600 capturas con rotacion 360 grados, ruido optico y oclusion parcial.
+4. **Estacion Autonoma de Confinamiento RAEE 3D (`brazo_robotico.html`, `robot_arm_search.py`, `arm_ai_engine.py`, `train_arm_ai.py`, `arm_storage.py`)**:
+   - Enfoque de impacto social: **Triaje Selectivo y Confinamiento Seguro sin Contacto de Residuos Peligrosos y Electronicos (RAEE)** hacia tres camaras fisicas diferenciadas en 3D (*Boveda Litio* para baterias de 18 kg, *Contenedor Cortantes* para chatarra de 12 kg y *Camara Plomo* para placas RAEE de 5 kg), con selector comparativo en vivo **Con IA Integrada vs. Base Anterior Sin IA**.
+   - **Red Neuronal Convolucional 2D (CNN en NumPy)**: Inspeccion cenital RGB 32x32 con mapas de activacion reales (`Conv1` 16x16, `Conv2` 8x8) y mapa termico de saliencia por gradiente, entrenada sobre 3,600 capturas con rotacion 360 grados, ruido optico y oclusion parcial.
    - **Machine Learning Clasico (`scikit-learn`)**: `RandomForestClassifier` vs `LogisticRegression` para auditoria pre-maniobra de riesgo operativo SLA y `RandomForestRegressor` vs `Ridge` para estimacion energetica con carga fisica.
-   - **Aprendizaje Profundo (MLP de 4 capas en PyTorch)**: Politica neuronal en C-Space (`20 -> 96 -> 96 -> 48 -> 8`) entrenada sobre 18,000 estados optimos, ejecutable en vivo como estrategia `dl_net` en la escena **Three.js** junto con escaner optico 3D sobre la banda.
-   - Escena interactiva en **Three.js** conectada en tiempo real al Espacio de Configuraciones (C-Space) discreto de $72 \times 72 = 5{,}184$ estados ($\theta_1, \theta_2$ en pasos de $5^\circ$), **Bitacora SQL** (`arm_runs`), **Inventario de Carga** (`arm_cargo_ledger`), **Memoria de Rutas CBR** (`arm_route_cache`) y **Consultor Mini-RAG**.
+   - **Aprendizaje Profundo (MLP de 4 capas en NumPy)**: Politica neuronal activa por defecto en C-Space (`20 -> 96 -> 96 -> 48 -> 8`) entrenada sobre 18,000 estados optimos, ejecutable en vivo como estrategia `dl_net` en la escena **Three.js** junto con escaner optico 3D sobre la banda.
+   - Escena interactiva en **Three.js** conectada en una sola consola al Espacio de Configuraciones (C-Space) discreto de $72 \times 72 = 5{,}184$ estados ($\theta_1, \theta_2$ en pasos de $5^\circ$), **Bitacora SQL** (`arm_runs`), **Inventario de Carga** (`arm_cargo_ledger`), **Memoria de Rutas CBR** (`arm_route_cache`) y **Consultor Mini-RAG**.
 5. **Machine Learning (Aprendizaje Automatico)**:
    - Marco teorico formal del aprendizaje inductivo a partir de datos frente a la programacion basada en reglas fijas.
    - Desglose de los tres grandes paradigmas: *Supervisado*, *No Supervisado* y *Por Refuerzo*.
@@ -138,3 +138,38 @@ pip install -r requirements.txt
 python app.py
 ```
 Abrir `http://localhost:5000` en el navegador web.
+
+
+---
+
+## 6. Informe de Justificacion de IA en el Brazo Robotico 3D
+
+*(Documento completo con graficas de alta resolucion disponible tambien en `Informe_Justificacion_IA_Brazo_Robotico.pdf`, generado de forma reproducible mediante `python generate_ai_justification_report.py`).*
+
+### 6.1 Descripcion del problema
+En Mexico se generan mas de **1.2 millones de toneladas anuales de Residuos de Aparatos Electricos y Electronicos (RAEE)** y baterias de litio agotadas. En centros de acopio y plantas de reciclaje, la clasificacion primaria sigue ejecutandose manualmente, exponiendo a los trabajadores a fugas termicas superiores a 600 °C y gases corrosivos en celdas de litio danadas (18 kg), heridas punzocortantes en chatarra estructural contaminada (12 kg) e intoxicacion cronica por plomo, cadmio y mercurio en placas electronicas (5 kg).
+
+En su version inicial, el brazo robotico solo ejecutaba algoritmos clasicos de busqueda en grafos (`A*`, `UCS`, `Voraz`, `BFS`, `DFS`) hacia un destino fijo, requiriendo que un humano identificara manualmente cada pieza y careciendo de percepcion visual, estimacion preventiva de riesgo y aprendizaje profundo. Para resolver esta necesidad social de forma autonoma y sin contacto humano, se evoluciono la estacion robotica integrando tres programas ejecutables en Python:
+1. **Red Neuronal Convolucional 2D (`HazardWasteCNN`)**: Clasifica imagenes cenitales RGB de `32x32` pixeles del residuo en banda y selecciona automaticamente su camara de contencion en 3D (*Boveda Litio*, *Contenedor Cortantes* o *Camara Plomo*).
+2. **Aprendizaje Automatico Supervisado (`RandomForestClassifier` y `RandomForestRegressor` en `scikit-learn`)**: Audita antes del movimiento la probabilidad de cumplir el margen operativo (`SLA <= 900` estados) y estima el consumo energetico considerando la masa fisica detectada.
+3. **Aprendizaje Profundo (`DeepCSpacePolicyMLP` de 4 capas: `20 -> 96 -> 96 -> 48 -> 8`)**: Controlador neuronal entrenado sobre `18,000` transiciones optimas en C-Space para guiar las articulaciones sin colisiones con minima exploracion.
+
+### 6.2 Resultados de ejecucion
+Los tres modelos fueron entrenados desde cero en `train_arm_ai.py` y evaluados sobre particiones independientes de prueba (25% retenido), exportando sus parametros reales a `models/arm_ai_weights.npz` (`315.4 KB`) y `models/arm_ai_metrics.json`:
+
+| Programa ejecutado | Arquitectura / Modelo | Conjunto de evaluacion | Resultado experimental | Linea base comparada |
+| :--- | :--- | :--- | :--- | :--- |
+| **CNN 2D (Vision)** | `Conv(3->8)->Pool->Conv(8->16)->Pool->FC(1024->48->3)` | `N = 900` imagenes RGB `32x32` con rotacion 360°, ruido y 42% oclusion | **99.67% Accuracy** · F1 macro **0.9967** (~0.8 ms) | Reglas fijas por color RGB: **75.11%** (+24.56 pts) |
+| **ML Clasificador SLA** | `RandomForestClassifier` (40 arboles, prof. 8) | `N = 225` misiones fisicas multi-etapa (de 900 totales) | **79.11% Accuracy** · **ROC-AUC 0.875** · F1 **0.840** | `LogisticRegression`: **76.89%** (AUC 0.858) |
+| **ML Regresor Energia** | `RandomForestRegressor` (40 arboles) | Misiones con cargas de 5, 12 y 18 kg e imprevistos | **R² = 0.865** · Error MAE **8.76 u.** | Regresion lineal `Ridge`: **R² = 0.691** |
+| **Deep Learning (Control)** | `MLP 20 -> 96 -> 96 -> 48 -> 8` (ReLU + Softmax) | `N = 3,600` transiciones C-Space + 3 misiones completas | **90.92% Top-1** · **97.19% Top-2** · **100% misiones resueltas** | Reduce estados explorados entre **63.3% y 95.7%** frente a `A*` |
+
+### 6.3 Interpretacion de los resultados
+- **Superioridad de la CNN 2D frente a reglas tradicionales:** Cuando una pieza llega con polvo industrial, sombras u oclusion parcial, el color promedio global se distorsiona y provoca que las reglas condicionales envien baterias de litio al contenedor equivocado (riesgo de incendio demostrado interactivamente en el *Modo Base Anterior Sin IA*). En cambio, `Conv1` (`16x16`) y `Conv2` (`8x8`) extraen rasgos geometricos invariantes (las cuatro celdas cilindricas de litio, el marco hueco metalico y los pines del circuito).
+- **Capacidad no lineal de Random Forest en auditoria fisica:** El gasto energetico y el riesgo de bloqueo dependen del producto no lineal entre el porcentaje obstruido del C-Space, el rodeo angular y el peso del residuo (`5` a `18 kg`), razon por la cual los ensambles de arboles superan consistentemente a los modelos lineales (`LogisticRegression` y `Ridge`).
+- **Complementariedad entre Busqueda Heuristica y Deep Learning:** Mientras `A*` garantiza rutas matematicamente optimas pero requiere expandir entre `139` y `1,834` estados por mision, la red profunda destila ese conocimiento en pesos sinapticos y resuelve las mismas maniobras inspeccionando solo `51` a `99` posturas (`< 1.5 ms`), cumpliendo holgadamente el SLA operativo incluso en pasillos estrechos.
+
+### 6.4 Conclusiones
+1. **Resolucion practica de un problema social real:** La estacion autonoma elimina la exposicion directa de trabajadores humanos a residuos toxicos, inflamables y punzocortantes mediante clasificacion optica sin contacto y confinamiento selectivo en tres camaras dedicadas.
+2. **Integracion coherente y demostrable en vivo:** La unificacion de **CNN 2D + Machine Learning + Deep Learning** sobre la base cinematica del brazo robotico transforma un simulador de busqueda con destinos fijos en un sistema cibernetico completo de percepcion, prediccion y accion.
+3. **Ingenieria ligera lista para produccion:** La inferencia vectorizada en NumPy (`< 2 ms`, `< 30 MB` de RAM) con trazabilidad en SQLite permite desplegar los tres modelos reales en la nube de forma sostenible, auditable y sin requerir GPUs dedicadas.
