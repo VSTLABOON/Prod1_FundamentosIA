@@ -29,6 +29,7 @@ document.addEventListener("DOMContentLoaded", () => {
     modeClassicBtn: document.getElementById("armModeClassicBtn"),
     sampleBtns: document.querySelectorAll("#sectionBrazo [data-cnn-cls]"),
     binChips: document.querySelectorAll("#armBinsLegend [data-bin-cargo]"),
+    btnRandomWaste: document.getElementById("armBtnRandomWaste"),
     btnPresetClean: document.getElementById("aiCnnPresetClean"),
     btnPresetStress: document.getElementById("aiCnnPresetStress"),
     btnSync3d: document.getElementById("aiCnnSync3dBtn"),
@@ -90,6 +91,7 @@ document.addEventListener("DOMContentLoaded", () => {
     systemMode: "ai", // "ai" | "classic"
     activeSeed: 101,
     classIndex: 0,
+    stressCursorByClass: [0, 0, 0],
     extraColorJitter: null,
     lastVision: null,
     lastAudit: null,
@@ -124,6 +126,47 @@ document.addEventListener("DOMContentLoaded", () => {
     "#f59e0b": 0xf59e0b,
     "#10b981": 0x10b981
   };
+
+  const STRESS_PROFILES_BY_CLASS = [
+    [
+      { seed: 1, angle: 60, noise: 22 },
+      { seed: 3, angle: 130, noise: 26 },
+      { seed: 6, angle: 235, noise: 32 },
+      { seed: 7, angle: 270, noise: 20 },
+      { seed: 9, angle: 340, noise: 24 },
+      { seed: 12, angle: 90, noise: 30 }
+    ],
+    [
+      { seed: 4, angle: 165, noise: 28 },
+      { seed: 9, angle: 340, noise: 24 },
+      { seed: 11, angle: 55, noise: 28 },
+      { seed: 12, angle: 90, noise: 30 },
+      { seed: 15, angle: 195, noise: 22 },
+      { seed: 16, angle: 230, noise: 24 }
+    ],
+    [
+      { seed: 3, angle: 130, noise: 26 },
+      { seed: 4, angle: 165, noise: 28 },
+      { seed: 5, angle: 200, noise: 30 },
+      { seed: 6, angle: 235, noise: 32 },
+      { seed: 13, angle: 125, noise: 32 },
+      { seed: 14, angle: 160, noise: 20 }
+    ]
+  ];
+
+  function pickNextStressProfile(clsIdx) {
+    const list = STRESS_PROFILES_BY_CLASS[clsIdx] || STRESS_PROFILES_BY_CLASS[0];
+    const cur = aiState.stressCursorByClass[clsIdx] || 0;
+    const picked = list[cur % list.length];
+    aiState.stressCursorByClass[clsIdx] = (cur + 1) % list.length;
+    return picked;
+  }
+
+  function syncPresetButtonsActive(activeBtn) {
+    [ui.btnRandomWaste, ui.btnPresetClean, ui.btnPresetStress].forEach((b) => {
+      if (b) b.classList.toggle("active", b === activeBtn);
+    });
+  }
 
   function escapeHtml(str) {
     return String(str || "")
@@ -389,7 +432,8 @@ document.addEventListener("DOMContentLoaded", () => {
         color_jitter: jitter,
         occlusion
       };
-      if (seedOverride !== null) bodyPayload.seed = seedOverride;
+      const effSeed = seedOverride !== null ? seedOverride : aiState.activeSeed;
+      if (effSeed !== null && effSeed !== undefined) bodyPayload.seed = effSeed;
 
       const resp = await fetch("/api/arm/ai/vision", {
         method: "POST",
@@ -1233,11 +1277,14 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.addEventListener("click", () => {
       aiState.classIndex = parseInt(btn.dataset.cnnCls, 10) || 0;
       ui.sampleBtns.forEach((b) => b.classList.toggle("active", parseInt(b.dataset.cnnCls, 10) === aiState.classIndex));
-      if (ui.cnnOcclusion && ui.cnnOcclusion.checked) {
-        const stressSeeds = [1, 4, 3];
-        aiState.activeSeed = stressSeeds[aiState.classIndex] || 1;
+      if (ui.cnnOcclusion && ui.cnnOcclusion.checked && aiState.extraColorJitter !== null) {
+        const prof = pickNextStressProfile(aiState.classIndex);
+        aiState.activeSeed = prof.seed;
+        if (ui.cnnAngle) ui.cnnAngle.value = String(prof.angle);
+        if (ui.cnnNoise) ui.cnnNoise.value = String(prof.noise);
+        updateSliderLabelsOnly();
       } else {
-        aiState.activeSeed = 101 + aiState.classIndex;
+        aiState.activeSeed = 200 + Math.floor(Math.random() * 9000);
       }
       executeFullAiScanAndMove(aiState.activeSeed);
     });
@@ -1250,35 +1297,67 @@ document.addEventListener("DOMContentLoaded", () => {
       if (clsIdx === undefined) return;
       aiState.classIndex = clsIdx;
       ui.sampleBtns.forEach((b) => b.classList.toggle("active", parseInt(b.dataset.cnnCls, 10) === clsIdx));
-      aiState.activeSeed = (ui.cnnOcclusion && ui.cnnOcclusion.checked) ? ([1, 4, 3][clsIdx] || 1) : (101 + clsIdx);
+      if (ui.cnnOcclusion && ui.cnnOcclusion.checked && aiState.extraColorJitter !== null) {
+        const prof = pickNextStressProfile(clsIdx);
+        aiState.activeSeed = prof.seed;
+        if (ui.cnnAngle) ui.cnnAngle.value = String(prof.angle);
+        if (ui.cnnNoise) ui.cnnNoise.value = String(prof.noise);
+        updateSliderLabelsOnly();
+      } else {
+        aiState.activeSeed = 200 + Math.floor(Math.random() * 9000);
+      }
       executeFullAiScanAndMove(aiState.activeSeed);
     });
   });
 
+  if (ui.btnRandomWaste) {
+    ui.btnRandomWaste.addEventListener("click", () => {
+      const nextCls = Math.floor(Math.random() * 3);
+      const nextSeed = 200 + Math.floor(Math.random() * 9500);
+      const nextAngle = Math.floor(Math.random() * 72) * 5;
+      const nextNoise = 4 + Math.floor(Math.random() * 16) * 2;
+      const nextOcc = Math.random() < 0.45;
+
+      aiState.classIndex = nextCls;
+      aiState.activeSeed = nextSeed;
+      aiState.extraColorJitter = null;
+
+      ui.sampleBtns.forEach((b) => b.classList.toggle("active", parseInt(b.dataset.cnnCls, 10) === nextCls));
+      if (ui.cnnAngle) ui.cnnAngle.value = String(nextAngle);
+      if (ui.cnnNoise) ui.cnnNoise.value = String(nextNoise);
+      if (ui.cnnOcclusion) ui.cnnOcclusion.checked = nextOcc;
+      updateSliderLabelsOnly();
+      syncPresetButtonsActive(ui.btnRandomWaste);
+      executeFullAiScanAndMove(aiState.activeSeed);
+    });
+  }
+
   if (ui.btnPresetClean) {
     ui.btnPresetClean.addEventListener("click", () => {
+      const cleanAngle = Math.floor(Math.random() * 72) * 5;
+      const cleanNoise = [2, 4, 6, 8][Math.floor(Math.random() * 4)];
       aiState.extraColorJitter = 0.01;
-      aiState.activeSeed = 101 + aiState.classIndex;
-      if (ui.cnnAngle) ui.cnnAngle.value = "25";
-      if (ui.cnnNoise) ui.cnnNoise.value = "4";
+      aiState.activeSeed = 200 + Math.floor(Math.random() * 9000);
+      if (ui.cnnAngle) ui.cnnAngle.value = String(cleanAngle);
+      if (ui.cnnNoise) ui.cnnNoise.value = String(cleanNoise);
       if (ui.cnnOcclusion) ui.cnnOcclusion.checked = false;
-      ui.btnPresetClean.classList.add("active");
-      if (ui.btnPresetStress) ui.btnPresetStress.classList.remove("active");
+      updateSliderLabelsOnly();
+      syncPresetButtonsActive(ui.btnPresetClean);
       executeFullAiScanAndMove(aiState.activeSeed);
     });
   }
 
   if (ui.btnPresetStress) {
     ui.btnPresetStress.addEventListener("click", () => {
-      // Condicion adversa verificada por clase donde tinte + oclusion rompe reglas fijas pero la CNN acierta
-      const stressSeeds = [1, 4, 3];
+      // Condiciones adversas variadas por clase donde suciedad + oclusion rompe reglas fijas pero la CNN acierta
+      const prof = pickNextStressProfile(aiState.classIndex);
       aiState.extraColorJitter = 0.22;
-      aiState.activeSeed = stressSeeds[aiState.classIndex] || 1;
-      if (ui.cnnAngle) ui.cnnAngle.value = "135";
-      if (ui.cnnNoise) ui.cnnNoise.value = "24";
+      aiState.activeSeed = prof.seed;
+      if (ui.cnnAngle) ui.cnnAngle.value = String(prof.angle);
+      if (ui.cnnNoise) ui.cnnNoise.value = String(prof.noise);
       if (ui.cnnOcclusion) ui.cnnOcclusion.checked = true;
-      ui.btnPresetStress.classList.add("active");
-      if (ui.btnPresetClean) ui.btnPresetClean.classList.remove("active");
+      updateSliderLabelsOnly();
+      syncPresetButtonsActive(ui.btnPresetStress);
       executeFullAiScanAndMove(aiState.activeSeed);
     });
   }

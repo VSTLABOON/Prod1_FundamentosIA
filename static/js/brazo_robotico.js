@@ -25,6 +25,9 @@ document.addEventListener("DOMContentLoaded", () => {
     presetButtons: document.getElementById("armPresetButtons"),
     algoPills: card.querySelectorAll(".arm-algo-pill"),
     btnEmergency: document.getElementById("armBtnEmergency"),
+    btnAddObs: document.getElementById("armBtnAddObs"),
+    btnRemoveObs: document.getElementById("armBtnRemoveObs"),
+    btnShuffleScene: document.getElementById("armBtnShuffleScene"),
     btnHistory: document.getElementById("armBtnHistory"),
     historyCount: document.getElementById("armHistoryCount"),
     btnCompare: document.getElementById("armBtnCompare"),
@@ -116,6 +119,8 @@ document.addEventListener("DOMContentLoaded", () => {
     cargoId: "battery_module",
     routedBinCargoId: "battery_module",
     misclassifiedAlert: null,
+    customBinCoords: {},
+    extraDrumSeq: 0,
     startDeg: [170, 15],
     waypoints: [],
     obstacles: [],
@@ -395,6 +400,18 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   }
 
+  function getEffectiveBinSpec(binKey) {
+    const base = SELECTIVE_BINS[binKey] || SELECTIVE_BINS.battery_module;
+    const custom = state.customBinCoords && state.customBinCoords[binKey];
+    return custom ? { ...base, x: custom.x, y: custom.y } : base;
+  }
+
+  function syncRemoveObsButton() {
+    if (!el.btnRemoveObs) return;
+    const hasCustomObs = state.obstacles.some((o) => String(o.id).startsWith("obs_user_"));
+    el.btnRemoveObs.hidden = !hasCustomObs;
+  }
+
   function syncSelectiveBinWaypoint() {
     const binsLegend = document.getElementById("armBinsLegend");
     if (state.activeTaskId !== "pick_and_place") {
@@ -411,7 +428,7 @@ document.addEventListener("DOMContentLoaded", () => {
         chip.classList.toggle("is-wrong", Boolean(isTarget && state.misclassifiedAlert));
       });
     }
-    const binSpec = SELECTIVE_BINS[state.routedBinCargoId || state.cargoId] || SELECTIVE_BINS.battery_module;
+    const binSpec = getEffectiveBinSpec(state.routedBinCargoId || state.cargoId);
     const placeWp = state.waypoints.find((w) => w.action === "place");
     if (placeWp && binSpec) {
       placeWp.x = binSpec.x;
@@ -426,6 +443,8 @@ document.addEventListener("DOMContentLoaded", () => {
     state.cargoId = task.default_cargo || "battery_module";
     state.routedBinCargoId = state.cargoId;
     state.misclassifiedAlert = null;
+    state.customBinCoords = {};
+    state.extraDrumSeq = 0;
     if (el.cargoSelect) el.cargoSelect.value = state.cargoId;
     state.startDeg = [...task.start_deg];
     state.liveDeg = [...task.start_deg];
@@ -436,6 +455,7 @@ document.addEventListener("DOMContentLoaded", () => {
     state.carryingPart = false;
     state.deliveredPart = false;
     state.completedWaypoints = 0;
+    syncRemoveObsButton();
     syncSelectiveBinWaypoint();
 
     el.btnEmergency.classList.remove("active");
@@ -878,55 +898,91 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (cargoId === "door_panel") {
-      // Bastidor de Puerta (12 kg): estructura dorada/acero con travesanos
-      const frameMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.68, roughness: 0.26, emissive: 0xb45309, emissiveIntensity: 0.25 });
-      const steelMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.2 });
+      // Chatarra Metalica Cortante (12 kg): vigas cruzadas en X y laminas biseladas afiladas
+      const rustMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.72, roughness: 0.34, emissive: 0x92400e, emissiveIntensity: 0.22 });
+      const bladeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.16 });
+      const darkSteel = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.8, roughness: 0.3 });
 
-      const base = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.14, 0.48), frameMat);
-      base.castShadow = true;
-      targetGroup.add(base);
+      const baseFrame = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.08, 0.44), darkSteel);
+      baseFrame.castShadow = true;
+      targetGroup.add(baseFrame);
 
-      const arch = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.16, 0.32), steelMat);
-      arch.position.y = 0.14;
-      arch.castShadow = true;
-      targetGroup.add(arch);
+      const beamA = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.09, 0.11), rustMat);
+      beamA.position.y = 0.08;
+      beamA.rotation.y = 0.48;
+      beamA.castShadow = true;
+      targetGroup.add(beamA);
 
-      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.36, 12), frameMat);
-      handle.rotation.z = Math.PI / 2;
-      handle.position.y = 0.24;
-      targetGroup.add(handle);
+      const beamB = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.09, 0.11), rustMat);
+      beamB.position.y = 0.11;
+      beamB.rotation.y = -0.55;
+      beamB.castShadow = true;
+      targetGroup.add(beamB);
+
+      // Laminas dentadas inclinadas (bordes punzocortantes)
+      [[-0.14, 0.35], [0.02, -0.32], [0.16, 0.28]].forEach(([bx, tilt], idx) => {
+        const shard = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.24, 3), idx === 1 ? rustMat : bladeMat);
+        shard.position.set(bx, 0.20, idx === 1 ? 0.08 : -0.06);
+        shard.rotation.z = tilt;
+        shard.rotation.y = idx * 1.1;
+        shard.castShadow = true;
+        targetGroup.add(shard);
+      });
     } else if (cargoId === "ecu_sensor") {
-      // Modulo LiDAR / ECU (5 kg): chasis esmeralda con domo optico brillante
-      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x10b981, metalness: 0.62, roughness: 0.28, emissive: 0x047857, emissiveIntensity: 0.3 });
-      const domeMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.9, roughness: 0.1, emissive: 0x0284c7, emissiveIntensity: 0.45 });
+      // Placa Electronica con Plomo RAEE (5 kg): tarjeta madre PCB verde con chip IC, capacitores y pines dorados
+      const pcbMat = new THREE.MeshStandardMaterial({ color: 0x059669, metalness: 0.35, roughness: 0.42, emissive: 0x065f46, emissiveIntensity: 0.24 });
+      const icMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.5, roughness: 0.32 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.9, roughness: 0.18 });
+      const capMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.78, roughness: 0.22 });
 
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.18, 20), bodyMat);
-      base.castShadow = true;
-      targetGroup.add(base);
+      const board = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.055, 0.48), pcbMat);
+      board.castShadow = true;
+      targetGroup.add(board);
 
-      const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.20, 0.14, 20), domeMat);
-      dome.position.y = 0.15;
-      dome.castShadow = true;
-      targetGroup.add(dome);
+      const goldEdge = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.062, 0.05), goldMat);
+      goldEdge.position.set(0, 0.002, 0.225);
+      targetGroup.add(goldEdge);
+
+      const cpuChip = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 0.22), icMat);
+      cpuChip.position.set(-0.04, 0.055, -0.02);
+      cpuChip.castShadow = true;
+      targetGroup.add(cpuChip);
+
+      const pinRing = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.02, 0.27), goldMat);
+      pinRing.position.set(-0.04, 0.036, -0.02);
+      targetGroup.add(pinRing);
+
+      [[0.19, -0.11, 0.15], [0.19, 0.08, 0.12]].forEach(([cx, cz, ch]) => {
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, ch, 14), capMat);
+        cap.position.set(cx, 0.03 + ch / 2, cz);
+        cap.castShadow = true;
+        targetGroup.add(cap);
+      });
     } else {
-      // Modulo Bateria EV (18 kg): carcasa azul cobalto con 4 celdas de litio y barra colectora
-      const packMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.72, roughness: 0.24, emissive: 0x0369a1, emissiveIntensity: 0.32 });
+      // Celda Litio EV Danada (18 kg): pack cobalto con 4 celdas 21700, barras HV y celda hinchada con punto termico
+      const packMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.72, roughness: 0.26, emissive: 0x0369a1, emissiveIntensity: 0.28 });
       const cellMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.88, roughness: 0.18 });
+      const hotCellMat = new THREE.MeshStandardMaterial({ color: 0xfca5a5, metalness: 0.6, roughness: 0.25, emissive: 0xdc2626, emissiveIntensity: 0.75 });
       const busMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
 
-      const casing = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.22, 0.54), packMat);
+      const casing = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.20, 0.54), packMat);
       casing.castShadow = true;
       targetGroup.add(casing);
 
       const offsets = [[-0.14, -0.13], [0.14, -0.13], [-0.14, 0.13], [0.14, 0.13]];
-      offsets.forEach(([ox, oz]) => {
-        const cell = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.12, 14), cellMat);
-        cell.position.set(ox, 0.15, oz);
+      offsets.forEach(([ox, oz], i) => {
+        const isDamaged = i === 1;
+        const cell = new THREE.Mesh(
+          new THREE.CylinderGeometry(isDamaged ? 0.096 : 0.08, 0.082, isDamaged ? 0.16 : 0.12, 14),
+          isDamaged ? hotCellMat : cellMat
+        );
+        cell.position.set(ox, isDamaged ? 0.165 : 0.145, oz);
+        if (isDamaged) cell.rotation.z = -0.12;
         cell.castShadow = true;
         targetGroup.add(cell);
       });
 
-      const busbar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.10), busMat);
+      const busbar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.035, 0.09), busMat);
       busbar.position.y = 0.22;
       targetGroup.add(busbar);
     }
@@ -1114,78 +1170,110 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     if (ob.kind === "car_body") {
-      // Carroceria automotriz sobre bancada de ensamble con cabina y ventanillas
-      const jigMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.35 });
-      const paintMat = new THREE.MeshStandardMaterial({ color: 0x336699, metalness: 0.62, roughness: 0.24 });
-      const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.9, roughness: 0.12 });
-      const trimMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.2 });
+      // Mamparo Blindado de Contencion Radiologica / Termica (sustituye carroceria automotriz)
+      const baseMat = new THREE.MeshStandardMaterial({ map: three.textures.hazardYellow, roughness: 0.56 });
+      const shieldMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.72, roughness: 0.32 });
+      const ribMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.82, roughness: 0.24 });
+      const visorMat = new THREE.MeshStandardMaterial({
+        color: 0xf59e0b,
+        emissive: 0xd97706,
+        emissiveIntensity: 0.35,
+        metalness: 0.4,
+        roughness: 0.15,
+        transparent: true,
+        opacity: 0.86
+      });
 
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(w3 * 0.86, 0.26, d3 * 0.78), jigMat);
-      leg.position.y = 0.13;
-      addPart(leg);
+      const footing = new THREE.Mesh(new THREE.BoxGeometry(w3, 0.20, d3), baseMat);
+      footing.position.y = 0.10;
+      addPart(footing);
 
-      const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(w3, 0.56, d3), paintMat);
-      lowerBody.position.y = 0.54;
-      addPart(lowerBody);
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(w3 * 0.94, 0.96, d3 * 0.72), shieldMat);
+      wall.position.y = 0.68;
+      addPart(wall);
 
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(w3 * 0.68, 0.38, d3 * 0.9), paintMat);
-      cabin.position.y = 0.98;
-      addPart(cabin);
+      [-w3 * 0.34, 0, w3 * 0.34].forEach((rx) => {
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(w3 * 0.09, 1.02, d3 * 0.84), ribMat);
+        rib.position.set(rx, 0.69, 0);
+        addPart(rib);
+      });
 
-      const win = new THREE.Mesh(new THREE.BoxGeometry(w3 * 0.62, 0.28, d3 * 0.93), glassMat);
-      win.position.y = 0.99;
-      addPart(win);
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(w3 * 0.52, 0.22, d3 * 0.78), visorMat);
+      visor.position.y = 0.86;
+      addPart(visor);
 
-      const trim = new THREE.Mesh(new THREE.BoxGeometry(w3 * 1.01, 0.05, d3 * 1.01), trimMat);
-      trim.position.y = 0.55;
-      addPart(trim);
-    } else if (ob.kind === "press") {
-      const isEmergency = ob.id === "obs_emergency";
-      const base = new THREE.Mesh(
-        new THREE.BoxGeometry(w3, 0.24, d3),
-        new THREE.MeshStandardMaterial({ map: isEmergency ? three.textures.hazardRed : three.textures.hazardYellow, roughness: 0.58 })
+      const capBar = new THREE.Mesh(new THREE.BoxGeometry(w3 * 0.98, 0.08, d3 * 0.80), ribMat);
+      capBar.position.y = 1.20;
+      addPart(capBar);
+    } else if (ob.kind === "toxic_drum" || (ob.kind === "press" && (ob.id === "obs_emergency" || String(ob.id).startsWith("obs_user_")))) {
+      // Tambor Quimico Volcado con Derrame y Baliza Estroboscopica
+      const spillRadius = Math.max(w3, d3) * 0.62;
+      const spill = new THREE.Mesh(
+        new THREE.CylinderGeometry(spillRadius, spillRadius * 1.06, 0.03, 20),
+        new THREE.MeshBasicMaterial({ color: 0x84cc16, transparent: true, opacity: 0.46 })
       );
-      base.position.y = 0.12;
+      spill.position.y = 0.02;
+      addPart(spill);
+
+      const pad = new THREE.Mesh(
+        new THREE.BoxGeometry(w3 * 0.92, 0.12, d3 * 0.92),
+        new THREE.MeshStandardMaterial({ map: three.textures.hazardRed, roughness: 0.58 })
+      );
+      pad.position.y = 0.07;
+      addPart(pad);
+
+      const drumR = Math.min(w3, d3) * 0.36;
+      const drumH = Math.max(w3, d3) * 0.84;
+      const drumMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.34, metalness: 0.48 });
+      const ringMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.3, metalness: 0.75 });
+
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(drumR, drumR, drumH, 18), drumMat);
+      barrel.position.y = 0.14 + drumR;
+      barrel.rotation.z = 1.32;
+      barrel.rotation.y = 0.35;
+      addPart(barrel);
+
+      [-drumH * 0.28, drumH * 0.28].forEach((ry) => {
+        const hoop = new THREE.Mesh(new THREE.TorusGeometry(drumR * 1.02, 0.024, 8, 20), ringMat);
+        hoop.position.set(ry * 0.95, 0.14 + drumR, ry * 0.32);
+        hoop.rotation.y = 1.22;
+        addPart(hoop);
+      });
+
+      const beacon = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.09, 0.12, 0.18, 14),
+        new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.95 })
+      );
+      beacon.position.y = 0.24 + drumR * 2.0;
+      addPart(beacon);
+      three.emergencyBeacons.push(beacon);
+    } else if (ob.kind === "press") {
+      // Torre Lavadora de Gases / Scrubber Quimico (sustituye prensa automotriz)
+      const base = new THREE.Mesh(
+        new THREE.BoxGeometry(w3, 0.22, d3),
+        new THREE.MeshStandardMaterial({ map: three.textures.hazardYellow, roughness: 0.58 })
+      );
+      base.position.y = 0.11;
       addPart(base);
 
-      if (isEmergency) {
-        const crate = new THREE.Mesh(
-          new THREE.BoxGeometry(w3 * 0.92, 0.78, d3 * 0.92),
-          new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.38, metalness: 0.4 })
-        );
-        crate.position.y = 0.63;
-        addPart(crate);
+      const tankMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.36, metalness: 0.52 });
+      const manifoldMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.38, metalness: 0.75 });
+      const pipeMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.22, metalness: 0.88 });
+      const rTank = Math.min(w3 * 0.28, d3 * 0.34);
 
-        const beacon = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.11, 0.13, 0.20, 16),
-          new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.9 })
-        );
-        beacon.position.y = 1.12;
-        addPart(beacon);
-        three.emergencyBeacons.push(beacon);
-      } else {
-        const frameMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.38, metalness: 0.42 });
-        const steelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.7 });
-        const pistonMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.2, metalness: 0.9 });
+      [-w3 * 0.24, w3 * 0.24].forEach((tx) => {
+        const tank = new THREE.Mesh(new THREE.CylinderGeometry(rTank, rTank * 1.04, 1.24, 18), tankMat);
+        tank.position.set(tx, 0.84, 0);
+        addPart(tank);
+      });
 
-        [-w3 * 0.36, w3 * 0.36].forEach((px) => {
-          const pillar = new THREE.Mesh(new THREE.BoxGeometry(w3 * 0.22, 1.30, d3 * 0.86), frameMat);
-          pillar.position.set(px, 0.89, 0);
-          addPart(pillar);
-        });
+      const headerBox = new THREE.Mesh(new THREE.BoxGeometry(w3 * 0.88, 0.24, d3 * 0.68), manifoldMat);
+      headerBox.position.y = 1.54;
+      addPart(headerBox);
 
-        const ram = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.72, 16), pistonMat);
-        ram.position.y = 1.06;
-        addPart(ram);
-
-        const dieHead = new THREE.Mesh(new THREE.BoxGeometry(w3 * 0.46, 0.22, d3 * 0.64), steelMat);
-        dieHead.position.y = 0.66;
-        addPart(dieHead);
-
-        const crown = new THREE.Mesh(new THREE.BoxGeometry(w3 * 0.98, 0.32, d3 * 0.92), steelMat);
-        crown.position.y = 1.66;
-        addPart(crown);
-      }
+      const duct = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.32, 14), pipeMat);
+      duct.position.y = 1.80;
+      addPart(duct);
     } else if (ob.kind === "pillar") {
       const collar = new THREE.Mesh(
         new THREE.BoxGeometry(w3 * 1.06, 0.36, d3 * 1.06),
@@ -1268,7 +1356,123 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!c.isSprite) list.push(c);
       });
     });
+    three.secondaryBinGroups.forEach((g) => {
+      g.children.forEach((c) => {
+        if (!c.isSprite) list.push(c);
+      });
+    });
     three.interactiveMeshes = list;
+  }
+
+  function buildContainmentChamberMeshes(THREE, grp, binKey, colorHex, isActiveTarget, dragMeta) {
+    const opacityMul = isActiveTarget ? 1.0 : 0.74;
+    const bindMeta = (m) => {
+      m.castShadow = true;
+      m.receiveShadow = true;
+      m.userData = dragMeta;
+      grp.add(m);
+      return m;
+    };
+
+    const floorBed = bindMeta(new THREE.Mesh(
+      new THREE.CylinderGeometry(0.39, 0.44, 0.06, binKey === "door_panel" ? 4 : 24),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85, metalness: 0.3 })
+    ));
+    if (binKey === "door_panel") floorBed.rotation.y = Math.PI / 4;
+    floorBed.position.y = 0.03;
+
+    let rimRing = null;
+    const posts = [];
+
+    if (binKey === "door_panel") {
+      // Tolva cuadrada blindada para chatarra cortante con 4 paredes metalicas bajas
+      const wallMat = new THREE.MeshStandardMaterial({
+        color: isActiveTarget ? 0x334155 : 0x1e293b,
+        metalness: 0.72,
+        roughness: 0.34,
+        transparent: !isActiveTarget,
+        opacity: opacityMul
+      });
+      const rimMat = new THREE.MeshStandardMaterial({
+        color: colorHex,
+        emissive: colorHex,
+        emissiveIntensity: isActiveTarget ? 0.36 : 0.14
+      });
+      const half = 0.37;
+      [
+        [0, 0.15, -half, 0.78, 0.24, 0.06],
+        [0, 0.15, half, 0.78, 0.24, 0.06],
+        [-half, 0.15, 0, 0.06, 0.24, 0.72],
+        [half, 0.15, 0, 0.06, 0.24, 0.72]
+      ].forEach(([wx, wy, wz, sw, sh, sd]) => {
+        const wMesh = bindMeta(new THREE.Mesh(new THREE.BoxGeometry(sw, sh, sd), wallMat));
+        wMesh.position.set(wx, wy, wz);
+        posts.push(wMesh);
+      });
+
+      rimRing = bindMeta(new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.036, 8, 4), rimMat));
+      rimRing.rotation.x = Math.PI / 2;
+      rimRing.rotation.z = Math.PI / 4;
+      rimRing.position.y = 0.27;
+    } else if (binKey === "ecu_sensor") {
+      // Camara quimica sellada para plomo/RAEE con pared cilindrica translucida esmeralda
+      const shell = bindMeta(new THREE.Mesh(
+        new THREE.CylinderGeometry(0.43, 0.41, 0.25, 24, 1, true),
+        new THREE.MeshStandardMaterial({
+          color: colorHex,
+          emissive: colorHex,
+          emissiveIntensity: isActiveTarget ? 0.24 : 0.08,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: isActiveTarget ? 0.55 : 0.32,
+          roughness: 0.2,
+          metalness: 0.4
+        })
+      ));
+      shell.position.y = 0.155;
+      posts.push(shell);
+
+      rimRing = bindMeta(new THREE.Mesh(
+        new THREE.TorusGeometry(0.43, 0.042, 12, 32),
+        new THREE.MeshBasicMaterial({ color: colorHex, transparent: !isActiveTarget, opacity: opacityMul })
+      ));
+      rimRing.rotation.x = Math.PI / 2;
+      rimRing.position.y = 0.28;
+    } else {
+      // Boveda ignifuga acorazada para baterias de litio (doble pared octogonal/cilindrica + costillas)
+      const vaultWall = bindMeta(new THREE.Mesh(
+        new THREE.CylinderGeometry(0.44, 0.47, 0.26, 16, 1, true),
+        new THREE.MeshStandardMaterial({
+          color: 0x1e293b,
+          metalness: 0.8,
+          roughness: 0.28,
+          side: THREE.DoubleSide,
+          transparent: !isActiveTarget,
+          opacity: opacityMul
+        })
+      ));
+      vaultWall.position.y = 0.16;
+      posts.push(vaultWall);
+
+      [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2].forEach((ang) => {
+        const fin = bindMeta(new THREE.Mesh(
+          new THREE.BoxGeometry(0.06, 0.25, 0.09),
+          new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: isActiveTarget ? 0.32 : 0.1 })
+        ));
+        fin.position.set(Math.cos(ang) * 0.45, 0.155, Math.sin(ang) * 0.45);
+        fin.rotation.y = -ang;
+        posts.push(fin);
+      });
+
+      rimRing = bindMeta(new THREE.Mesh(
+        new THREE.TorusGeometry(0.44, 0.045, 12, 32),
+        new THREE.MeshBasicMaterial({ color: colorHex, transparent: !isActiveTarget, opacity: opacityMul })
+      ));
+      rimRing.rotation.x = Math.PI / 2;
+      rimRing.position.y = 0.285;
+    }
+
+    return { ring: rimRing, posts };
   }
 
   function rebuildThreeObstaclesAndWaypoints() {
@@ -1318,48 +1522,29 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const activeBinKey = state.routedBinCargoId || state.cargoId;
-    const activeBinSpec = state.activeTaskId === "pick_and_place" ? SELECTIVE_BINS[activeBinKey] : null;
+    const activeBinSpec = state.activeTaskId === "pick_and_place" ? getEffectiveBinSpec(activeBinKey) : null;
 
-    // Renderizar tambien los otros 2 contenedores selectivos en 3D para mostrar la celda completa
+    // Renderizar tambien los otros 2 contenedores selectivos en 3D (arrastrables libremente)
     if (state.activeTaskId === "pick_and_place") {
-      Object.entries(SELECTIVE_BINS).forEach(([binKey, bSpec]) => {
+      Object.keys(SELECTIVE_BINS).forEach((binKey) => {
         if (binKey === activeBinKey) return;
+        const bSpec = getEffectiveBinSpec(binKey);
         const secGrp = new THREE.Group();
         const bPos3 = to3D(bSpec.x, bSpec.y);
         secGrp.position.set(bPos3.x, 0.02, bPos3.z);
 
-        const secPad = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.39, 0.43, 0.06, 22),
-          new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.4, transparent: true, opacity: 0.78 })
-        );
-        secPad.position.y = 0.03;
-        secGrp.add(secPad);
-
-        const secRing = new THREE.Mesh(
-          new THREE.TorusGeometry(0.41, 0.034, 10, 28),
-          new THREE.MeshBasicMaterial({ color: bSpec.hex, transparent: true, opacity: 0.48 })
-        );
-        secRing.rotation.x = Math.PI / 2;
-        secRing.position.y = 0.065;
-        secGrp.add(secRing);
-
-        const secPostMat = new THREE.MeshStandardMaterial({
-          color: bSpec.hex,
-          emissive: bSpec.hex,
-          emissiveIntensity: 0.14,
-          transparent: true,
-          opacity: 0.62
-        });
-        [[-0.29, -0.29], [0.29, -0.29], [-0.29, 0.29], [0.29, 0.29]].forEach(([px, pz]) => {
-          const post = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.17, 0.05), secPostMat);
-          post.position.set(px, 0.12, pz);
-          secGrp.add(post);
+        buildContainmentChamberMeshes(THREE, secGrp, binKey, bSpec.hex, false, {
+          dragType: "bin",
+          binKey,
+          label: `${bSpec.badge} (Arrastrable)`,
+          parentGroup: secGrp
         });
 
-        const secSprite = createStationBadgeSprite(bSpec.badge, "rgba(30, 41, 59, 0.76)");
-        secSprite.position.set(0, 1.38, 0);
+        const secSprite = createStationBadgeSprite(bSpec.badge, "rgba(30, 41, 59, 0.78)");
+        secSprite.position.set(0, 1.42, 0);
         secGrp.add(secSprite);
 
+        secGrp.userData = { binKey };
         three.scene.add(secGrp);
         three.secondaryBinGroups.push(secGrp);
       });
@@ -1376,57 +1561,62 @@ document.addEventListener("DOMContentLoaded", () => {
         : isPlaceBin
           ? (state.misclassifiedAlert ? 0xef4444 : activeBinSpec.hex)
           : wp.action === "place"
-            ? 0xa855f7
-            : 0xef4444;
+            ? 0x10b981
+            : 0xf59e0b;
 
-      const pad = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.42, 0.46, 0.08, 24),
-        new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 })
-      );
-      pad.position.y = 0.04;
-      pad.userData = { dragType: "waypoint", index: idx, label: wp.label, parentGroup: grp };
-      grp.add(pad);
-
-      const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(0.44, 0.048, 12, 32),
-        new THREE.MeshBasicMaterial({ color: colorHex })
-      );
-      ring.rotation.x = Math.PI / 2;
-      ring.position.y = 0.08;
-      ring.userData = { dragType: "waypoint", index: idx, label: wp.label, parentGroup: grp };
-      grp.add(ring);
-
+      let ring = null;
       let beacon = null;
-      const posts = [];
+      let posts = [];
+      const wpDragMeta = {
+        dragType: "waypoint",
+        index: idx,
+        binKey: isPlaceBin ? activeBinKey : null,
+        label: isPlaceBin ? `${activeBinSpec.badge} (Arrastrable)` : `${wp.label} (Arrastrable)`,
+        parentGroup: grp
+      };
 
       if (wp.action === "place") {
-        // Tarima receptora con 4 postes guia iluminables (sin cono central que atraviese la pieza)
-        const postMat = new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.3, metalness: 0.6, roughness: 0.3 });
-        [[-0.31, -0.31], [0.31, -0.31], [-0.31, 0.31], [0.31, 0.31]].forEach(([px, pz]) => {
-          const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.06), postMat);
-          post.position.set(px, 0.15, pz);
-          post.userData = { dragType: "waypoint", index: idx, label: wp.label, parentGroup: grp };
-          grp.add(post);
-          posts.push(post);
-        });
-      } else if (wp.action === "pick") {
-        // Plataforma de recoleccion limpia sin pico central
-        const dockDisk = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.32, 0.34, 0.03, 24),
-          new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.35 })
-        );
-        dockDisk.position.y = 0.095;
-        dockDisk.userData = { dragType: "waypoint", index: idx, label: wp.label, parentGroup: grp };
-        grp.add(dockDisk);
-        posts.push(dockDisk);
+        const chamberKey = isPlaceBin ? activeBinKey : state.cargoId;
+        const built = buildContainmentChamberMeshes(THREE, grp, chamberKey, colorHex, true, wpDragMeta);
+        ring = built.ring;
+        posts = built.posts;
       } else {
-        beacon = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.07, 0.13, 0.24, 16),
-          new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.4 })
+        const pad = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.42, 0.46, 0.08, 24),
+          new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 })
         );
-        beacon.position.y = 0.16;
-        beacon.userData = { dragType: "waypoint", index: idx, label: wp.label, parentGroup: grp };
-        grp.add(beacon);
+        pad.position.y = 0.04;
+        pad.userData = wpDragMeta;
+        grp.add(pad);
+
+        ring = new THREE.Mesh(
+          new THREE.TorusGeometry(0.44, 0.048, 12, 32),
+          new THREE.MeshBasicMaterial({ color: colorHex })
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.08;
+        ring.userData = wpDragMeta;
+        grp.add(ring);
+
+        if (wp.action === "pick") {
+          const dockDisk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.32, 0.34, 0.03, 24),
+            new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.35 })
+          );
+          dockDisk.position.y = 0.095;
+          dockDisk.userData = wpDragMeta;
+          grp.add(dockDisk);
+          posts.push(dockDisk);
+        } else {
+          // Estacion intermedia de bano / neutralizacion quimica
+          beacon = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.32, 0.35, 0.20, 20, 1, true),
+            new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.35, side: THREE.DoubleSide })
+          );
+          beacon.position.y = 0.14;
+          beacon.userData = wpDragMeta;
+          grp.add(beacon);
+        }
       }
 
       // Etiqueta flotante 3D por encima del brazo para no tapar la pieza ni los eslabones
@@ -1463,6 +1653,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
         three.scannerGroup = new THREE.Group();
         three.scannerGroup.position.set(pos3.x, 0, pos3.z);
+
+        // Portico metalico en L que sostiene fisicamente la camara cenital CNN sobre la banda
+        const gantryMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.78, roughness: 0.32 });
+        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 2.42, 12), gantryMat);
+        mast.position.set(-0.62, 1.21, 0.48);
+        three.scannerGroup.add(mast);
+
+        const boom = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.06, 0.56), gantryMat);
+        boom.position.set(-0.31, 2.42, 0.24);
+        three.scannerGroup.add(boom);
+
         const camHousing = new THREE.Mesh(
           new THREE.BoxGeometry(0.32, 0.16, 0.24),
           new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.78, roughness: 0.28 })
@@ -2256,6 +2457,274 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // =========================================================================
+  // UTILIDADES DE GEOMETRIA 2D PARA SANDBOX DINAMICO (+ TAMBOR / ESCENA AZAR)
+  // =========================================================================
+  function segmentHitsAabb2D(x1, y1, x2, y2, rx, ry, rw, rh, pad = 6.5) {
+    const minX = rx - pad;
+    const maxX = rx + rw + pad;
+    const minY = ry - pad;
+    const maxY = ry + rh + pad;
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    let t0 = 0.0;
+    let t1 = 1.0;
+    const checks = [
+      [-dx, x1 - minX],
+      [dx, maxX - x1],
+      [-dy, y1 - minY],
+      [dy, maxY - y1]
+    ];
+    for (let k = 0; k < checks.length; k++) {
+      const [p, q] = checks[k];
+      if (Math.abs(p) < 1e-9) {
+        if (q < 0) return false;
+      } else {
+        const r = q / p;
+        if (p < 0) {
+          if (r > t1) return false;
+          if (r > t0) t0 = r;
+        } else {
+          if (r < t0) return false;
+          if (r < t1) t1 = r;
+        }
+      }
+    }
+    return t0 <= t1;
+  }
+
+  function postureCollidesWithObstacles2D(deg1, deg2, obsList) {
+    const a1 = (deg1 * Math.PI) / 180;
+    const a2 = ((deg1 + deg2) * Math.PI) / 180;
+    const ex = BASE_2D[0] + L1_2D * Math.cos(a1);
+    const ey = BASE_2D[1] - L1_2D * Math.sin(a1);
+    const tx = ex + L2_2D * Math.cos(a2);
+    const ty = ey - L2_2D * Math.sin(a2);
+    for (let i = 0; i < obsList.length; i++) {
+      const ob = obsList[i];
+      if (
+        segmentHitsAabb2D(BASE_2D[0], BASE_2D[1], ex, ey, ob.x, ob.y, ob.w, ob.h, 6.5) ||
+        segmentHitsAabb2D(ex, ey, tx, ty, ob.x, ob.y, ob.w, ob.h, 6.5)
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function targetHasCollisionFreeIk2D(tx, ty, obsList) {
+    const dx = tx - BASE_2D[0];
+    const dy = BASE_2D[1] - ty;
+    const r = Math.hypot(dx, dy);
+    if (r < 42 || r > 165) return false;
+    for (let i = 0; i < obsList.length; i++) {
+      const ob = obsList[i];
+      if (tx >= ob.x - 18 && tx <= ob.x + ob.w + 18 && ty >= ob.y - 18 && ty <= ob.y + ob.h + 18) {
+        return false;
+      }
+    }
+    const cos2 = (r * r - L1_2D * L1_2D - L2_2D * L2_2D) / (2 * L1_2D * L2_2D);
+    if (cos2 < -0.995 || cos2 > 0.995) return false;
+    const signs = [1, -1];
+    for (let s = 0; s < signs.length; s++) {
+      const th2 = signs[s] * Math.acos(cos2);
+      const th1 = Math.atan2(dy, dx) - Math.atan2(L2_2D * Math.sin(th2), L1_2D + L2_2D * Math.cos(th2));
+      const snap1 = ((((Math.round(((th1 * 180) / Math.PI) / 5) * 5) % 360) + 360) % 360);
+      const snap2 = ((((Math.round(((th2 * 180) / Math.PI) / 5) * 5) % 360) + 360) % 360);
+      if (!postureCollidesWithObstacles2D(snap1, snap2, obsList)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function addCustomToxicDrum() {
+    const userDrums = state.obstacles.filter((o) => String(o.id).startsWith("obs_user_"));
+    if (userDrums.length >= 6) {
+      if (window.showAppToast) {
+        window.showAppToast("Maximo 6 tambores personalizados en escena — arrastra los existentes.", "warn");
+      }
+      return;
+    }
+
+    const drumW = 28;
+    const drumH = 28;
+    const activeObs = getActiveObstaclesList();
+    let chosenX = 148;
+    let chosenY = 122;
+
+    for (let attempt = 0; attempt < 45; attempt++) {
+      const ang = Math.random() * Math.PI * 2;
+      // Ubicar inicialmente en el anillo del antebrazo (114..164 px) para no estrangular el hombro L1
+      const rad = 116 + Math.random() * 48;
+      const cx = Math.max(32, Math.min(408, BASE_2D[0] + Math.cos(ang) * rad));
+      const cy = Math.max(32, Math.min(348, BASE_2D[1] + Math.sin(ang) * rad));
+      const cand = { x: Math.round(cx - drumW / 2), y: Math.round(cy - drumH / 2), w: drumW, h: drumH };
+
+      const nearStation = state.waypoints.some((w) => Math.hypot(cx - w.x, cy - w.y) < 42);
+      const nearBin = state.activeTaskId === "pick_and_place" && Object.keys(SELECTIVE_BINS).some((bk) => {
+        const bs = getEffectiveBinSpec(bk);
+        return Math.hypot(cx - bs.x, cy - bs.y) < 42;
+      });
+      const overlapsObs = activeObs.some((ob) => (
+        cand.x < ob.x + ob.w + 14 &&
+        cand.x + cand.w + 14 > ob.x &&
+        cand.y < ob.y + ob.h + 14 &&
+        cand.y + cand.h + 14 > ob.y
+      ));
+      const hitsStart = postureCollidesWithObstacles2D(state.startDeg[0], state.startDeg[1], [cand]);
+
+      if (!nearStation && !nearBin && !overlapsObs && !hitsStart) {
+        chosenX = cand.x;
+        chosenY = cand.y;
+        break;
+      }
+    }
+
+    state.extraDrumSeq += 1;
+    state.obstacles.push({
+      id: `obs_user_${state.extraDrumSeq}`,
+      label: `Tambor Quimico #${state.extraDrumSeq}`,
+      kind: "toxic_drum",
+      x: chosenX,
+      y: chosenY,
+      w: drumW,
+      h: drumH
+    });
+
+    syncRemoveObsButton();
+    if (three.ready) {
+      rebuildThreeObstaclesAndWaypoints();
+    }
+    if (window.showAppToast) {
+      window.showAppToast(`Tambor Quimico #${state.extraDrumSeq} agregado — arrastralo libremente en 3D.`);
+    }
+    runPythonSequence();
+    bring3dStageIntoViewOnMobile();
+  }
+
+  function removeLastCustomDrum() {
+    for (let i = state.obstacles.length - 1; i >= 0; i--) {
+      if (String(state.obstacles[i].id).startsWith("obs_user_")) {
+        state.obstacles.splice(i, 1);
+        syncRemoveObsButton();
+        if (three.ready) {
+          rebuildThreeObstaclesAndWaypoints();
+        }
+        if (window.showAppToast) {
+          window.showAppToast("Tambor personalizado retirado — recalculando ruta.");
+        }
+        runPythonSequence();
+        return;
+      }
+    }
+  }
+
+  function shuffleCellLayoutRandomly() {
+    // 1. Escoger postura inicial aleatoria libre de auto-singularidad y reubicar obstaculos sin colision inicial
+    const startDeg1 = Math.floor(Math.random() * 72) * 5;
+    const startDeg2 = [15, 25, 35, 325, 335, 345][Math.floor(Math.random() * 6)];
+    const nextObstacles = [];
+
+    state.obstacles.forEach((ob, obIdx) => {
+      let placed = null;
+      for (let attempt = 0; attempt < 70; attempt++) {
+        const ang = Math.random() * Math.PI * 2;
+        const halfDiag = Math.hypot(ob.w / 2, ob.h / 2);
+        // Solo el primer obstaculo puede entrar al radio del hombro (<102 px); el resto opera en el anillo del codo
+        const minCenterRad = obIdx === 0 ? Math.max(68, halfDiag + 38) : (L1_2D + halfDiag + 10);
+        const rad = minCenterRad + Math.random() * 52;
+        const cx = Math.max(16 + ob.w / 2, Math.min(424 - ob.w / 2, BASE_2D[0] + Math.cos(ang) * rad));
+        const cy = Math.max(16 + ob.h / 2, Math.min(364 - ob.h / 2, BASE_2D[1] + Math.sin(ang) * rad));
+        const cand = { ...ob, x: Math.round(cx - ob.w / 2), y: Math.round(cy - ob.h / 2) };
+
+        const closestX = Math.max(cand.x, Math.min(BASE_2D[0], cand.x + cand.w));
+        const closestY = Math.max(cand.y, Math.min(BASE_2D[1], cand.y + cand.h));
+        const distEdgeToBase = Math.hypot(closestX - BASE_2D[0], closestY - BASE_2D[1]);
+        if (distEdgeToBase < (obIdx === 0 ? 40 : (L1_2D + 7))) continue;
+
+        const overlapsPrev = nextObstacles.some((prev) => (
+          cand.x < prev.x + prev.w + 18 &&
+          cand.x + cand.w + 18 > prev.x &&
+          cand.y < prev.y + prev.h + 18 &&
+          cand.y + cand.h + 18 > prev.y
+        ));
+        if (overlapsPrev) continue;
+        if (postureCollidesWithObstacles2D(startDeg1, startDeg2, [cand])) continue;
+
+        placed = cand;
+        break;
+      }
+      if (placed) {
+        nextObstacles.push(placed);
+      }
+    });
+
+    const obsForCheck = state.unexpectedActive && state.unexpectedSpec
+      ? [...nextObstacles, state.unexpectedSpec]
+      : nextObstacles;
+
+    const sampleReachableStation = (existingPts, minSep = 56) => {
+      for (let attempt = 0; attempt < 90; attempt++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = 74 + Math.random() * 82;
+        const px = Math.round(Math.max(32, Math.min(408, BASE_2D[0] + Math.cos(ang) * rad)));
+        const py = Math.round(Math.max(32, Math.min(348, BASE_2D[1] + Math.sin(ang) * rad)));
+        if (existingPts.some((pt) => Math.hypot(px - pt.x, py - pt.y) < minSep)) continue;
+        if (!targetHasCollisionFreeIk2D(px, py, obsForCheck)) continue;
+        return { x: px, y: py };
+      }
+      return null;
+    };
+
+    const chosenPts = [];
+    if (state.activeTaskId === "pick_and_place") {
+      const pickPt = sampleReachableStation(chosenPts, 58);
+      if (pickPt) {
+        chosenPts.push(pickPt);
+        const pickWp = state.waypoints.find((w) => w.action === "pick");
+        if (pickWp) {
+          pickWp.x = pickPt.x;
+          pickWp.y = pickPt.y;
+        }
+      }
+      Object.keys(SELECTIVE_BINS).forEach((binKey) => {
+        const binPt = sampleReachableStation(chosenPts, 54);
+        if (binPt) {
+          chosenPts.push(binPt);
+          state.customBinCoords[binKey] = { x: binPt.x, y: binPt.y };
+        }
+      });
+      syncSelectiveBinWaypoint();
+    } else {
+      state.waypoints.forEach((wp) => {
+        const wpPt = sampleReachableStation(chosenPts, 48);
+        if (wpPt) {
+          chosenPts.push(wpPt);
+          wp.x = wpPt.x;
+          wp.y = wpPt.y;
+        }
+      });
+    }
+
+    if (!postureCollidesWithObstacles2D(startDeg1, startDeg2, obsForCheck)) {
+      state.startDeg = [startDeg1, startDeg2];
+      state.liveDeg = [startDeg1, startDeg2];
+    }
+    state.obstacles = nextObstacles;
+    state.misclassifiedAlert = null;
+    syncRemoveObsButton();
+
+    if (three.ready) {
+      rebuildThreeObstaclesAndWaypoints();
+    }
+    if (window.showAppToast) {
+      window.showAppToast("Escena generada al azar — evaluando nueva geometria con IA.");
+    }
+    runPythonSequence();
+    bring3dStageIntoViewOnMobile();
+  }
+
+  // =========================================================================
   // EVENTOS UI (INDEPENDIENTES DE THREE.JS, ENLAZADOS UNA SOLA VEZ)
   // =========================================================================
   function bindUiEvents() {
@@ -2304,6 +2773,16 @@ document.addEventListener("DOMContentLoaded", () => {
     el.btnReplay.addEventListener("click", () => {
       runPythonSequence();
     });
+
+    if (el.btnAddObs) {
+      el.btnAddObs.addEventListener("click", addCustomToxicDrum);
+    }
+    if (el.btnRemoveObs) {
+      el.btnRemoveObs.addEventListener("click", removeLastCustomDrum);
+    }
+    if (el.btnShuffleScene) {
+      el.btnShuffleScene.addEventListener("click", shuffleCellLayoutRandomly);
+    }
 
     el.btnReset.addEventListener("click", () => {
       loadTask(state.activeTaskId, true);
@@ -2565,6 +3044,8 @@ document.addEventListener("DOMContentLoaded", () => {
         three.dragTarget = {
           type: meta.dragType,
           index: meta.index,
+          binKey: meta.binKey || null,
+          grp,
           offsetX: grp.position.x - three.floorHitVec.x,
           offsetZ: grp.position.z - three.floorHitVec.z
         };
@@ -2575,6 +3056,21 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       domEl.setPointerCapture(e.pointerId);
     });
+
+    const pushOutsidePedestal2D = (x, y, minR = 34) => {
+      const dx = x - BASE_2D[0];
+      const dy = y - BASE_2D[1];
+      const d = Math.hypot(dx, dy);
+      if (d < minR) {
+        const ux = d > 0.001 ? dx / d : 1;
+        const uy = d > 0.001 ? dy / d : 0;
+        return {
+          x: Math.max(25, Math.min(415, BASE_2D[0] + ux * minR)),
+          y: Math.max(25, Math.min(355, BASE_2D[1] + uy * minR))
+        };
+      }
+      return { x, y };
+    };
 
     domEl.addEventListener("pointermove", (e) => {
       if (isAnyModalOpen()) return;
@@ -2614,14 +3110,42 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (three.dragTarget.type === "waypoint") {
         const wp = state.waypoints[three.dragTarget.index];
-        wp.x = Math.max(25, Math.min(415, p2d.x));
-        wp.y = Math.max(25, Math.min(355, p2d.y));
+        const safePt = pushOutsidePedestal2D(
+          Math.max(25, Math.min(415, p2d.x)),
+          Math.max(25, Math.min(355, p2d.y)),
+          34
+        );
+        wp.x = Math.round(safePt.x * 10) / 10;
+        wp.y = Math.round(safePt.y * 10) / 10;
+        if (wp.action === "place" && three.dragTarget.binKey) {
+          state.customBinCoords[three.dragTarget.binKey] = { x: wp.x, y: wp.y };
+        }
         const clamped3 = to3D(wp.x, wp.y);
         three.waypointGroups[three.dragTarget.index].position.set(clamped3.x, 0.02, clamped3.z);
-        if (wp.action === "pick" && three.floorPartMesh && !state.carryingPart) {
-          three.floorPartMesh.position.set(clamped3.x, 0.23, clamped3.z);
+        if (wp.action === "pick") {
+          if (three.floorPartMesh && !state.carryingPart) {
+            three.floorPartMesh.position.set(clamped3.x, 0.23, clamped3.z);
+          }
+          if (three.scannerGroup) {
+            three.scannerGroup.position.set(clamped3.x, 0, clamped3.z);
+          }
         } else if (wp.action === "place" && three.deliveredPartMesh) {
           three.deliveredPartMesh.position.set(clamped3.x, 0.23, clamped3.z);
+        }
+      } else if (three.dragTarget.type === "bin") {
+        const safeBin = pushOutsidePedestal2D(
+          Math.max(25, Math.min(415, p2d.x)),
+          Math.max(25, Math.min(355, p2d.y)),
+          34
+        );
+        const bx = Math.round(safeBin.x * 10) / 10;
+        const by = Math.round(safeBin.y * 10) / 10;
+        if (three.dragTarget.binKey) {
+          state.customBinCoords[three.dragTarget.binKey] = { x: bx, y: by };
+        }
+        const clamped3 = to3D(bx, by);
+        if (three.dragTarget.grp) {
+          three.dragTarget.grp.position.set(clamped3.x, 0.02, clamped3.z);
         }
       } else if (three.dragTarget.type === "obstacle") {
         const idx = three.dragTarget.index;
@@ -2662,14 +3186,23 @@ document.addEventListener("DOMContentLoaded", () => {
     const endDrag = () => {
       if (!three.dragTarget) return;
       const dragType = three.dragTarget.type;
+      const draggedBinKey = three.dragTarget.binKey;
       three.dragTarget = null;
       domEl.style.cursor = "default";
-      if (dragType !== "orbit") {
+      if (dragType === "bin") {
+        if (window.showAppToast) {
+          window.showAppToast("Contenedor reubicado — posicion guardada para triaje.");
+        }
+        if (draggedBinKey && draggedBinKey === (state.routedBinCargoId || state.cargoId)) {
+          syncSelectiveBinWaypoint();
+          runPythonSequence();
+        }
+      } else if (dragType !== "orbit") {
         if (window.showAppToast) {
           window.showAppToast(
             dragType === "waypoint"
-              ? "Estacion reubicada — recalculando ruta en Python."
-              : "Obstaculo reubicado — recalculando ruta en Python."
+              ? "Estacion reubicada — recalculando ruta e IA en vivo."
+              : "Equipo reubicado — recalculando ruta e IA en vivo."
           );
         }
         runPythonSequence();
@@ -3126,12 +3659,21 @@ document.addEventListener("DOMContentLoaded", () => {
     state.activeTaskId = sc.task_id || state.activeTaskId;
     state.algorithm = sc.algorithm_id || runObj.algorithm_id;
     state.cargoId = sc.cargo_id || runObj.cargo_id || state.cargoId;
+    state.routedBinCargoId = state.cargoId;
+    state.misclassifiedAlert = null;
     if (el.cargoSelect) el.cargoSelect.value = state.cargoId;
     state.startDeg = [...(sc.start_deg || [170, 15])];
     state.waypoints = sc.waypoints.map((w) => ({ ...w }));
+    if (state.activeTaskId === "pick_and_place") {
+      const placeWp = state.waypoints.find((w) => w.action === "place");
+      if (placeWp) {
+        state.customBinCoords[state.cargoId] = { x: placeWp.x, y: placeWp.y };
+      }
+    }
     state.unexpectedActive = Boolean(sc.had_unexpected);
     const allObs = (sc.obstacles || []).map((o) => ({ ...o }));
     state.obstacles = allObs.filter((o) => o.id !== "obs_emergency");
+    syncRemoveObsButton();
     const emerg = allObs.find((o) => o.id === "obs_emergency");
     const presetTask = state.meta && state.meta.tasks.find((t) => t.id === state.activeTaskId);
     state.unexpectedSpec = emerg || (presetTask && presetTask.unexpected ? { ...presetTask.unexpected } : state.unexpectedSpec);

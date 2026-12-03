@@ -37,10 +37,11 @@
         </div>
 
         <div class="arm-optical-quickbtns">
-          <button type="button" class="ai-preset-mini-btn active" id="aiCnnPresetClean" title="Pieza limpia bajo la camara cenital">Pieza Limpia</button>
-          <button type="button" class="ai-preset-mini-btn is-stress" id="aiCnnPresetStress" title="Ensuciar y ocluir la pieza para ver como falla el modo Sin IA frente a la CNN">Ensuciar + Ocluir</button>
-          <button type="button" class="arm-btn-scan-ai" id="armBtnScanCnn" title="Ejecutar escaneo laser 3D, auditoria ML y traslado autonomo al contenedor">
-            Escanear y Clasificar 3D
+          <button type="button" class="ai-preset-mini-btn" id="armBtnRandomWaste" title="Generar un residuo sorpresa con rotacion, polvo y oclusion al azar">Lote Aleatorio</button>
+          <button type="button" class="ai-preset-mini-btn active" id="aiCnnPresetClean" title="Generar captura limpia con angulo nuevo">Pieza Limpia</button>
+          <button type="button" class="ai-preset-mini-btn is-stress" id="aiCnnPresetStress" title="Ensuciar y ocluir la pieza para contrastar Sin IA vs CNN">Ensuciar + Ocluir</button>
+          <button type="button" class="arm-btn-scan-ai" id="armBtnScanCnn" title="Ejecutar escaneo laser 3D, auditoria ML y traslado autonomo">
+            Escanear Banda 3D
           </button>
         </div>
       </div>
@@ -86,8 +87,8 @@
       <!-- COLUMNA IZQUIERDA: CELDA ROBOTICA 3D CON 3 CONTENEDORES SELECTIVOS -->
       <div class="arm-panel arm-panel-3d">
         <div class="arm-panel-head">
-          <span class="arm-panel-title">Celda de Triaje Sin Contacto (3 Contenedores de Seguridad)</span>
-          <span class="arm-panel-hint">Arrastra obstaculos 3D para recalcular en vivo</span>
+          <span class="arm-panel-title">Celda 3D Interactiva (Arrastra Contenedores y Equipos)</span>
+          <span class="arm-panel-hint">Mueve cualquier objeto o agrega tambores para poner a prueba la IA</span>
         </div>
 
         <div class="arm-3d-wrap" id="arm3dContainer" aria-label="Escena 3D interactiva del brazo robotico y contenedores RAEE">
@@ -107,23 +108,26 @@
         <!-- Leyenda visual de los 3 contenedores fisicos en la escena 3D -->
         <div class="arm-bins-legend" id="armBinsLegend" aria-label="Contenedores selectivos en escena 3D">
           <span class="arm-bin-chip is-litio active" data-bin-cargo="battery_module">
-            <i class="arm-bin-dot"></i>Boveda Litio (Derecha)
+            <i class="arm-bin-dot"></i>Boveda Litio (Celdas EV)
           </span>
           <span class="arm-bin-chip is-scrap" data-bin-cargo="door_panel">
-            <i class="arm-bin-dot"></i>Cont. Cortantes (Norte)
+            <i class="arm-bin-dot"></i>Cont. Cortantes (Metales)
           </span>
           <span class="arm-bin-chip is-raee" data-bin-cargo="ecu_sensor">
-            <i class="arm-bin-dot"></i>Camara Plomo (Izquierda)
+            <i class="arm-bin-dot"></i>Camara Plomo (Placas PCB)
           </span>
         </div>
 
-        <!-- Controles compactos de reproduccion y alteracion fisica debajo del visor 3D -->
+        <!-- Controles compactos de reproduccion y sandbox libre debajo del visor 3D -->
         <div class="arm-playback-bar arm-compact-playback">
           <div class="arm-playback-left">
             <button type="button" class="arm-play-btn" id="armBtnPlayPause">Pausar</button>
             <button type="button" class="sv-btn-ghost" id="armBtnReplay">Repetir</button>
-            <button type="button" class="arm-btn-emergency" id="armBtnEmergency" title="Lanzar un obstaculo inesperado a mitad de maniobra">Imprevisto</button>
-            <button type="button" class="sv-btn-ghost" id="armBtnReset" title="Restaurar posicion inicial">Reiniciar</button>
+            <button type="button" class="sv-btn-accent" id="armBtnAddObs" title="Agregar un tambor toxico arrastrable en el piso para crear tus propios laberintos">+ Tambor</button>
+            <button type="button" class="sv-btn-ghost" id="armBtnRemoveObs" hidden title="Quitar el ultimo tambor agregado">- Tambor</button>
+            <button type="button" class="arm-btn-emergency" id="armBtnEmergency" title="Lanzar un tambor volcado inesperado a mitad de maniobra">Imprevisto</button>
+            <button type="button" class="sv-btn-ghost" id="armBtnShuffleScene" title="Reacomodar obstaculos y contenedores al azar para probar generalizacion">Escena Azar</button>
+            <button type="button" class="sv-btn-ghost" id="armBtnReset" title="Restaurar posicion inicial limpia">Reiniciar</button>
           </div>
 
           <div class="arm-playback-right">

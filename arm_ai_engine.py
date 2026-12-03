@@ -930,19 +930,20 @@ def solve_stage_with_dl(
         import heapq
 
         counter = 0
-        h0 = ras.angular_heuristic(curr, goal_list)
-        heap: List[Tuple[float, int, Tuple[int, int], float]] = [(h0, counter, curr, 0.0)]
-        best_g: Dict[Tuple[int, int], float] = {curr: 0.0}
-        parents: Dict[Tuple[int, int], Optional[Tuple[int, int]]] = {curr: None}
+        seed_node = start if len(path) > 24 else curr
+        h0 = ras.angular_heuristic(seed_node, goal_list)
+        heap: List[Tuple[float, int, Tuple[int, int], float]] = [(h0, counter, seed_node, 0.0)]
+        best_g: Dict[Tuple[int, int], float] = {seed_node: 0.0}
+        parents: Dict[Tuple[int, int], Optional[Tuple[int, int]]] = {seed_node: None}
         closed: Set[Tuple[int, int]] = set()
         found_escape: Optional[Tuple[int, int]] = None
 
-        while heap and len(explored_order) < ras.EXPECTED_MAX_EXPANSIONS:
+        while heap and len(closed) < (ras.GRID_N * ras.GRID_N):
             _, _, node, g_val = heapq.heappop(heap)
             if node in closed:
                 continue
             closed.add(node)
-            if node != curr:
+            if node != curr and node != start:
                 explored_order.append(node)
             if node in goals:
                 found_escape = node
@@ -950,8 +951,9 @@ def solve_stage_with_dl(
 
             dl_out = infer_dl_policy_step(node, cspace, goal_list, tx, ty, weights=w)
             probs = dl_out["probs"]
+            sensor_mask = dl_out["input_vec"][11:19]
             for act_idx, (d1, d2, step_cost, _) in enumerate(DL_ACTIONS):
-                if probs[act_idx] <= 1e-7:
+                if sensor_mask[act_idx] <= 0.5:
                     continue
                 nxt = ((node[0] + d1) % 72, (node[1] + d2) % 72)
                 if nxt in closed:
@@ -968,7 +970,11 @@ def solve_stage_with_dl(
 
         if found_escape is not None:
             escape_tail = ras._reconstruct(parents, found_escape)
-            if len(escape_tail) > 1:
+            if seed_node == start:
+                shield_steps = max(0, len(escape_tail) - 1)
+                path = escape_tail
+                curr = found_escape
+            elif len(escape_tail) > 1:
                 shield_steps = len(escape_tail) - 1
                 path.extend(escape_tail[1:])
                 curr = found_escape
