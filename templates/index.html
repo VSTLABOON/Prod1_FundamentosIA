@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Inteligencia Artificial | Antecedentes, Clasificacion y Glosario</title>
+  <title>Compendio de IA | Busqueda, Machine Learning y Brazo Robotico 3D</title>
   
   <!-- Tipografias: Fraunces (titulares), IBM Plex Sans (lectura), IBM Plex Mono (formulas) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -38,7 +38,7 @@
     <!-- SECCION 6: ENSAYO ACADEMICO -->
     {% include 'sections/ensayo.html' %}
 
-    <!-- SECCION 7: BRAZO ROBOTICO 2D (PLANTA AUTOMOTRIZ PUEBLA) -->
+    <!-- SECCION 7: BRAZO ROBOTICO AUTONOMO 3D (CONFINAMIENTO RAEE + IA) -->
     {% include 'sections/brazo_robotico.html' %}
 
     <!-- VENTANA MODAL: FICHA TECNICA PROFUNDA DEL CONCEPTO -->
@@ -51,6 +51,15 @@
     {% include 'components/footer.html' %}
 
   </div>
+
+  <!-- Notificaciones toast no intrusivas y boton Volver arriba -->
+  <div class="app-toast-stack" id="appToastStack" aria-live="polite" aria-atomic="true"></div>
+  <button type="button" class="btn-back-to-top" id="btnBackToTop" aria-label="Volver arriba" title="Volver arriba">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="18 15 12 9 6 15"></polyline>
+    </svg>
+    <span>Arriba</span>
+  </button>
 
   <!-- Scripts interactivos -->
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>

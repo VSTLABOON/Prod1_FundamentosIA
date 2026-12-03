@@ -1602,6 +1602,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     syncPlayButton();
+    card.classList.add("is-computing");
+    if (el.phaseBadge && fromWaypointIdx === 0) {
+      el.phaseBadge.textContent = "Calculando ruta en Python...";
+    }
 
     try {
       const taskObj = state.meta.tasks.find((t) => t.id === state.activeTaskId);
@@ -1658,6 +1662,10 @@ document.addEventListener("DOMContentLoaded", () => {
         state.phase = "failed";
         syncPlayButton();
         el.verdictText.textContent = "Error al calcular el ciclo en Python.";
+      }
+    } finally {
+      if (mySeq === state.reqSeq) {
+        card.classList.remove("is-computing");
       }
     }
   }
@@ -2491,10 +2499,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const endDrag = () => {
       if (!three.dragTarget) return;
-      const wasOrbit = three.dragTarget.type === "orbit";
+      const dragType = three.dragTarget.type;
       three.dragTarget = null;
       domEl.style.cursor = "default";
-      if (!wasOrbit) runPythonSequence();
+      if (dragType !== "orbit") {
+        if (window.showAppToast) {
+          window.showAppToast(
+            dragType === "waypoint"
+              ? "Estacion reubicada — recalculando ruta en Python."
+              : "Obstaculo reubicado — recalculando ruta en Python."
+          );
+        }
+        runPythonSequence();
+      }
     };
     domEl.addEventListener("pointerup", endDrag);
     domEl.addEventListener("pointercancel", endDrag);
@@ -2605,6 +2622,7 @@ document.addEventListener("DOMContentLoaded", () => {
     el.compareCards.innerHTML = `<p class="sv-pane-intro">Ejecutando la mision completa con las 6 estrategias en Python...</p>`;
     el.compareSummary.textContent = "";
     el.compareSummary.hidden = true;
+    if (el.btnCompare) el.btnCompare.disabled = true;
 
     try {
       const resp = await fetch("/api/arm/compare-sequence", {
@@ -2717,6 +2735,10 @@ document.addEventListener("DOMContentLoaded", () => {
       if (myCmpSeq !== state.compareReqSeq) return;
       el.compareCards.innerHTML = `<p class="sv-pane-intro">Error al comparar estrategias en Python.</p>`;
       el.compareSummary.hidden = true;
+    } finally {
+      if (myCmpSeq === state.compareReqSeq && el.btnCompare) {
+        el.btnCompare.disabled = false;
+      }
     }
   }
 

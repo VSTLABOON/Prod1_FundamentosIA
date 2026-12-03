@@ -55,6 +55,12 @@ document.addEventListener("DOMContentLoaded", () => {
     dlVsBox: document.getElementById("aiDlVsBox"),
     dlApplyBtn: document.getElementById("aiDlApplyBtn"),
 
+    // Stepper en vivo
+    stepper: document.getElementById("aiPipelineStepper"),
+    stepCnnText: document.getElementById("aiStepCnnStatus"),
+    stepMlText: document.getElementById("aiStepMlStatus"),
+    stepDlText: document.getElementById("aiStepDlStatus"),
+
     // Modal Metricas
     metricsModal: document.getElementById("armAiMetricsModal"),
     metricsClose: document.getElementById("armAiMetricsClose"),
@@ -108,6 +114,29 @@ document.addEventListener("DOMContentLoaded", () => {
     if (t === "dark") return true;
     if (t === "light") return false;
     return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  }
+
+  function setStepperStage(stepKey, mode, text) {
+    if (ui.stepper) {
+      const item = ui.stepper.querySelector(`[data-ai-step="${stepKey}"]`);
+      if (item) {
+        item.classList.remove("is-active", "is-done", "is-warn");
+        if (mode === "active") item.classList.add("is-active");
+        else if (mode === "warn") item.classList.add("is-warn");
+        else item.classList.add("is-done");
+      }
+    }
+    const textEl = stepKey === "cnn" ? ui.stepCnnText : stepKey === "ml" ? ui.stepMlText : ui.stepDlText;
+    if (textEl && text) textEl.textContent = text;
+  }
+
+  function flashArmCardFeedback() {
+    const armCard = document.getElementById("robotArmCard");
+    if (!armCard) return;
+    armCard.classList.remove("arm-sync-flash");
+    void armCard.offsetWidth;
+    armCard.classList.add("arm-sync-flash");
+    setTimeout(() => armCard.classList.remove("arm-sync-flash"), 950);
   }
 
   function scrollToElementSafe(targetEl) {
@@ -266,6 +295,7 @@ document.addEventListener("DOMContentLoaded", () => {
         `Contraste deductivo: ${ruleOk}.<br>` +
         `<span>Protocolo social: ${escapeHtml(vision.hazard_profile.containment_protocol)}.</span>`;
     }
+    setStepperStage("cnn", vision.is_correct ? "done" : "warn", `${vision.predicted_name} (${(vision.confidence * 100).toFixed(0)}%)`);
   }
 
   function updateSliderLabelsOnly() {
@@ -389,6 +419,11 @@ document.addEventListener("DOMContentLoaded", () => {
       if (mlData.risk_level === "medium") ui.mlRiskBadge.classList.add("is-medium");
       else if (mlData.risk_level === "high") ui.mlRiskBadge.classList.add("is-high");
     }
+    setStepperStage(
+      "ml",
+      mlData.risk_level === "high" ? "warn" : "done",
+      `SLA ${(mlData.rf_safe_probability * 100).toFixed(0)}% · ${(mlData.predicted_total_energy || 0).toFixed(0)} u.`
+    );
 
     const predE = mlData.predicted_total_energy || 0;
     const realE = actualTotalEnergy !== null ? actualTotalEnergy : aiState.lastArmEnergy;
@@ -529,6 +564,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!dlData.reachable) {
       if (ui.dlActionsGrid) ui.dlActionsGrid.innerHTML = "";
       if (ui.dlVsBox) ui.dlVsBox.textContent = dlData.reason || "Objetivo fuera de alcance.";
+      setStepperStage("dl", "warn", "Objetivo bloqueado");
       return;
     }
 
@@ -554,6 +590,7 @@ document.addEventListener("DOMContentLoaded", () => {
       ui.dlVsBox.innerHTML =
         `<strong>${escapeHtml(scopeLabel || "Mision")} · DL (${modeLabel}):</strong> ${dl.nodes_expanded} posturas, Energia <strong>${dlTotE}</strong> (${dl.time_ms} ms)<br>` +
         `<strong>Referencia A* exacta:</strong> ${astar.nodes_expanded} posturas, Energia <strong>${asTotE}</strong> (${astar.time_ms} ms)`;
+      setStepperStage("dl", "done", `${dl.nodes_expanded} posturas · ${dl.time_ms} ms`);
     }
   }
 
@@ -603,10 +640,21 @@ document.addEventListener("DOMContentLoaded", () => {
   async function executeFullAiScanAndMove() {
     const bridge = window.ArmTwinBridge;
     const snap = bridge ? bridge.getSceneSnapshot() : null;
+    const origTopText = ui.btnTopScan ? ui.btnTopScan.textContent : "";
+    const origLabText = ui.btnLabPipeline ? ui.btnLabPipeline.textContent : "";
 
     [ui.btnTopScan, ui.btnLabPipeline].forEach((b) => {
-      if (b) b.classList.add("is-scanning");
+      if (b) {
+        b.classList.add("is-scanning");
+        b.disabled = true;
+      }
     });
+    if (ui.btnTopScan) ui.btnTopScan.textContent = "Escaneando CNN...";
+    if (ui.btnLabPipeline) ui.btnLabPipeline.textContent = "Ejecutando Pipeline...";
+
+    setStepperStage("cnn", "active", "Capturando imagen RGB...");
+    setStepperStage("ml", "active", "Esperando vision...");
+    setStepperStage("dl", "active", "En espera...");
 
     if (ui.scanHud) {
       ui.scanHud.textContent = "Escaner Optico CNN 2D: Capturando matriz RGB 32x32 sobre banda...";
@@ -649,14 +697,30 @@ document.addEventListener("DOMContentLoaded", () => {
             `ML Energia est. ${ml.predicted_total_energy} u. · Iniciando confinamiento`;
         }
 
+        if (window.showAppToast) {
+          window.showAppToast(`Pipeline IA listo: ${v.predicted_name} -> ejecutando confinamiento 3D.`);
+        }
+        flashArmCardFeedback();
+
         if (bridge) {
           await bridge.applyDetectedCargoAndRun(recCargo, null);
         }
+      } else if (window.showAppToast) {
+        window.showAppToast("No se pudo completar el pipeline IA en Python.", "error");
+      }
+    } catch (err) {
+      if (window.showAppToast) {
+        window.showAppToast("Error de conexion al ejecutar el pipeline IA.", "error");
       }
     } finally {
       [ui.btnTopScan, ui.btnLabPipeline].forEach((b) => {
-        if (b) b.classList.remove("is-scanning");
+        if (b) {
+          b.classList.remove("is-scanning");
+          b.disabled = false;
+        }
       });
+      if (ui.btnTopScan && origTopText) ui.btnTopScan.textContent = origTopText;
+      if (ui.btnLabPipeline && origLabText) ui.btnLabPipeline.textContent = origLabText;
       if (aiState.scanTimer) clearTimeout(aiState.scanTimer);
       aiState.scanTimer = setTimeout(() => {
         if (ui.scanHud) ui.scanHud.hidden = true;
@@ -977,9 +1041,14 @@ document.addEventListener("DOMContentLoaded", () => {
   if (ui.btnSync3d) {
     ui.btnSync3d.addEventListener("click", () => {
       const cargoId = (aiState.lastVision && aiState.lastVision.predicted_cargo_id) || "battery_module";
+      const cargoName = (aiState.lastVision && aiState.lastVision.predicted_name) || "Residuo detectado";
       if (window.ArmTwinBridge) {
         window.ArmTwinBridge.applyDetectedCargoAndRun(cargoId, null);
         scrollToElementSafe(document.getElementById("robotArmCard"));
+        flashArmCardFeedback();
+        if (window.showAppToast) {
+          window.showAppToast(`Residuo sincronizado: ${cargoName} cargado en Celda 3D.`);
+        }
       }
     });
   }
@@ -1019,6 +1088,10 @@ document.addEventListener("DOMContentLoaded", () => {
       if (window.ArmTwinBridge) {
         window.ArmTwinBridge.runWithAlgorithm("dl_net");
         scrollToElementSafe(document.getElementById("robotArmCard"));
+        flashArmCardFeedback();
+        if (window.showAppToast) {
+          window.showAppToast("Controlador Red Profunda (MLP 4 capas) activado en Celda 3D.");
+        }
       }
     });
   }

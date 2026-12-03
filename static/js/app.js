@@ -1275,8 +1275,47 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /* ==========================================================================
-     12. SINCRONIZACION DINAMICA DE ALTURA DE BARRA DE NAVEGACION Y ARRANQUE
+     12. TOASTS GLOBALES, BOTON VOLVER ARRIBA Y ARRANQUE
      ========================================================================== */
+  window.showAppToast = function showAppToast(message, tone = "info", durationMs = 3400) {
+    const stack = document.getElementById("appToastStack");
+    if (!stack || !message) return;
+
+    while (stack.children.length >= 3) {
+      stack.firstElementChild.remove();
+    }
+
+    const toast = document.createElement("div");
+    toast.className = `app-toast${tone === "warn" ? " is-warn" : tone === "error" ? " is-error" : ""}`;
+    toast.textContent = String(message);
+    stack.appendChild(toast);
+
+    requestAnimationFrame(() => {
+      toast.classList.add("is-visible");
+    });
+
+    setTimeout(() => {
+      toast.classList.remove("is-visible");
+      setTimeout(() => toast.remove(), 220);
+    }, durationMs);
+  };
+
+  function initBackToTop() {
+    const btn = document.getElementById("btnBackToTop");
+    if (!btn) return;
+
+    const syncVisibility = () => {
+      btn.classList.toggle("visible", window.scrollY > 420);
+    };
+
+    window.addEventListener("scroll", syncVisibility, { passive: true });
+    syncVisibility();
+
+    btn.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+
   function initResponsiveLayout() {
     const topNav = document.getElementById("topNavBar");
     if (!topNav) return;
@@ -1298,6 +1337,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   initTheme();
   initResponsiveLayout();
+  initBackToTop();
   initNavigation();
   initLightbox();
   initMachineLearningSimulator();

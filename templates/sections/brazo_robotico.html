@@ -32,14 +32,20 @@
     <div class="arm-topbar">
       <div class="arm-presets" id="armPresetButtons" role="group" aria-label="Misiones de confinamiento en celda"></div>
 
-      <div class="arm-actions">
+      <div class="arm-actions" aria-label="Controles y herramientas de la celda">
         <button type="button" class="arm-btn-scan-ai" id="armBtnScanCnn" title="Activar escaner optico 3D, clasificar residuo con CNN y ejecutar maniobra autonoma">Escanear Residuo (CNN)</button>
-        <button type="button" class="sv-btn-ghost" id="armBtnJumpLab" title="Desplazarse al Centro de Inspeccion Neuronal en Tiempo Real">Lab IA</button>
-        <button type="button" class="sv-btn-ghost arm-btn-metrics" id="armBtnAiMetrics" title="Ver curvas de entrenamiento, matrices de confusion y resultados experimentales">Metricas IA</button>
-        <button type="button" class="arm-btn-emergency" id="armBtnEmergency" title="Colocar un obstaculo inesperado y obligar al robot a recalcular">Imprevisto</button>
-        <button type="button" class="sv-btn-ghost" id="armBtnHistory">Bitacora SQL <span class="arm-count-pill" id="armHistoryCount">0</span></button>
-        <button type="button" class="sv-btn-accent" id="armBtnCompare">Comparar</button>
-        <button type="button" class="sv-btn-ghost" id="armBtnReset">Reiniciar</button>
+
+        <div class="arm-action-group arm-action-sim" role="group" aria-label="Simulacion de escena">
+          <button type="button" class="arm-btn-emergency" id="armBtnEmergency" title="Colocar un obstaculo inesperado y obligar al robot a recalcular">Imprevisto</button>
+          <button type="button" class="sv-btn-ghost" id="armBtnReset" title="Restaurar escena inicial de la mision activa">Reiniciar</button>
+        </div>
+
+        <div class="arm-action-group arm-action-inspect" role="group" aria-label="Analisis, metricas y bitacora">
+          <button type="button" class="sv-btn-ghost" id="armBtnJumpLab" title="Desplazarse al Centro de Inspeccion Neuronal en Tiempo Real">Lab IA</button>
+          <button type="button" class="sv-btn-ghost arm-btn-metrics" id="armBtnAiMetrics" title="Ver curvas de entrenamiento, matrices de confusion y resultados experimentales">Metricas IA</button>
+          <button type="button" class="sv-btn-accent" id="armBtnCompare" title="Comparar las 5 busquedas clasicas frente a la Red Profunda">Comparar</button>
+          <button type="button" class="sv-btn-ghost" id="armBtnHistory" title="Abrir bitacora SQLite, memoria de rutas y consultor RAG">Bitacora SQL <span class="arm-count-pill" id="armHistoryCount">0</span></button>
+        </div>
       </div>
     </div>
 
@@ -188,7 +194,7 @@
   <div class="ai-lab-card" id="armAiLabCard">
     <div class="ai-lab-header">
       <div>
-        <span class="section-pill ai-lab-pill">Inferencia Real en Python (Pesos PyTorch + Scikit-Learn)</span>
+        <span class="section-pill ai-lab-pill">Inferencia Real en Python (CNN NumPy + Scikit-Learn)</span>
         <h2 class="ai-lab-title">Centro de Inspeccion Neuronal en Tiempo Real</h2>
         <p class="ai-lab-subtitle">
           Manipula las condiciones opticas de la camara o arrastra maquinas en la celda 3D para observar en vivo las activaciones convolucionales, la auditoria de riesgo ML y el grafo neuronal profundo.
@@ -198,6 +204,33 @@
         <button type="button" class="arm-btn-scan-ai" id="aiLabRunPipelineBtn">Ejecutar Pipeline Completo (CNN &rarr; ML &rarr; Brazo 3D)</button>
         <button type="button" class="sv-btn-ghost" id="aiLabOpenMetricsBtn">Ver Curvas y Matrices</button>
         <button type="button" class="sv-btn-ghost" id="aiLabJumpTopBtn" title="Subir a la vista 3D del brazo robotico">Subir a Celda 3D</button>
+      </div>
+    </div>
+
+    <!-- Stepper en vivo de las 3 etapas del pipeline autonomo -->
+    <div class="ai-pipeline-stepper" id="aiPipelineStepper" role="status" aria-live="polite" aria-label="Estado en vivo del pipeline neuronal">
+      <div class="ai-step-item is-done" data-ai-step="cnn">
+        <span class="ai-step-num">01</span>
+        <div class="ai-step-copy">
+          <strong>Vision CNN 2D</strong>
+          <span id="aiStepCnnStatus">Clasificando residuo en banda...</span>
+        </div>
+      </div>
+      <span class="ai-step-arrow" aria-hidden="true">&rarr;</span>
+      <div class="ai-step-item is-done" data-ai-step="ml">
+        <span class="ai-step-num">02</span>
+        <div class="ai-step-copy">
+          <strong>Auditoria ML</strong>
+          <span id="aiStepMlStatus">Evaluando SLA y energia...</span>
+        </div>
+      </div>
+      <span class="ai-step-arrow" aria-hidden="true">&rarr;</span>
+      <div class="ai-step-item is-done" data-ai-step="dl">
+        <span class="ai-step-num">03</span>
+        <div class="ai-step-copy">
+          <strong>Control DL / Celda 3D</strong>
+          <span id="aiStepDlStatus">Politica neuronal lista</span>
+        </div>
       </div>
     </div>
 
